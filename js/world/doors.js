@@ -7,10 +7,10 @@ export class AutoDoor {
    * axis 'x': الباب ممتد على محور X (جدار عمودي على Z)
    * cx, cz: مركز الفتحة، width: عرض الفتحة الكلي
    */
-  constructor(world, { cx, cz, width = 3.0, height = 3.2, axis = 'x', name = 'door', frameMat }) {
+  constructor(world, { cx, cz, width = 3.0, height = 3.2, axis = 'x', name = 'door', frameMat, y0 = 0 }) {
     const { M, C, scene } = world;
     this.world = world; this.open = 0; this.target = 0; this.cx = cx; this.cz = cz; this.axis = axis; this.width = width;
-    this.group = new THREE.Group(); this.group.position.set(cx, 0, cz);
+    this.y0 = y0; this.group = new THREE.Group(); this.group.position.set(cx, y0, cz);
     if (axis === 'z') this.group.rotation.y = Math.PI / 2;
     scene.add(this.group);
     const half = width / 2;
@@ -34,13 +34,14 @@ export class AutoDoor {
     this.group.add(head, sensor);
     // صندوق تصادم الباب
     const t = 0.12;
-    this.box = axis === 'x' ? C.add(cx - half, cx + half, cz - t, cz + t, 0, height, 'door') : C.add(cx - t, cx + t, cz - half, cz + half, 0, height, 'door');
+    this.box = axis === 'x' ? C.add(cx - half, cx + half, cz - t, cz + t, y0, y0 + height, 'door') : C.add(cx - t, cx + t, cz - half, cz + half, y0, y0 + height, 'door');
     this.box.noCam = true;
     this.wasOpen = false;
   }
   update(dt, playerPos, others = []) {
-    let near = playerPos.distanceTo(new THREE.Vector3(this.cx, playerPos.y, this.cz)) < 3.4;
-    for (const o of others) if (o.distanceTo(new THREE.Vector3(this.cx, o.y, this.cz)) < 2.4) near = true;
+    const lvl = (p) => Math.abs(p.y - this.y0) < 1.5;
+    let near = lvl(playerPos) && Math.hypot(playerPos.x - this.cx, playerPos.z - this.cz) < 3.4;
+    for (const o of others) if (lvl(o) && Math.hypot(o.x - this.cx, o.z - this.cz) < 2.4) near = true;
     this.target = near ? 1 : 0;
     this.open = THREE.MathUtils.damp(this.open, this.target, 7, dt);
     const half = this.width / 2;
@@ -53,9 +54,9 @@ export class AutoDoor {
 }
 
 // باب مغلق مع لوحة اسم (يُفتح في المراحل القادمة)
-export function closedDoor(world, { x, z, facing = 1, axis = 'z', label, labelMesh }) {
+export function closedDoor(world, { x, z, facing = 1, axis = 'z', label, labelMesh, y = 0 }) {
   const { M, scene, B } = world;
-  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const g = new THREE.Group(); g.position.set(x, y, z);
   if (axis === 'z') g.rotation.y = facing > 0 ? Math.PI / 2 : -Math.PI / 2; else g.rotation.y = facing > 0 ? 0 : Math.PI;
   const frame = new THREE.Mesh(rbox(1.9, 2.9, 0.16, 0.03), M.silver);
   frame.position.y = 1.45;

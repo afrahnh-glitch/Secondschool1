@@ -14,8 +14,8 @@ export class Player {
     this.cinematic = false; this.frozen = false;
     this.stepT = 0;
   }
-  spawn(x, z, yaw) {
-    this.position.set(x, 0, z); this.yaw = yaw; this.root.rotation.y = yaw;
+  spawn(x, z, yaw, y = 0) {
+    this.position.set(x, y, z); this.yaw = yaw; this.root.rotation.y = yaw;
     this.camYaw = yaw + Math.PI; this.snapCamera();
   }
   snapCamera() { this.curDist = this.camDist; this.updateCamera(0, true); }
@@ -43,6 +43,7 @@ export class Player {
       this.position.x += Math.sin(this.yaw) * this.speed * dt;
       this.position.z += Math.cos(this.yaw) * this.speed * dt;
       this.world.colliders.resolve(this.position, this.radius);
+      if (this.world.groundAt) this.position.y = this.world.groundAt(this.position.x, this.position.z, this.position.y);
       this.stepT += dt * this.speed * 0.95;
       if (this.stepT > 1) { this.stepT = 0; this.world.sfx?.step(this.speed > 3); }
     }

@@ -87,8 +87,10 @@ export class Hud {
     c.save(); c.beginPath(); c.arc(S / 2, S / 2, S / 2, 0, 7); c.clip();
     c.fillStyle = '#141a33'; c.fillRect(0, 0, S, S);
     c.translate(S / 2, S / 2); c.rotate(rot); c.scale(scale, scale); c.translate(-px, -pz);
+    const up = player.position.y > 2;
     for (const r of mapShapes) {
-      c.fillStyle = r.color; c.globalAlpha = r.kind === 'base' ? 0.9 : 0.85;
+      if (r.kind === 'upper' && !up) continue;
+      c.fillStyle = r.color; c.globalAlpha = r.kind === 'base' ? 0.9 : (up && r.kind !== 'upper' ? 0.35 : 0.85);
       c.fillRect(r.minX, r.minZ, r.maxX - r.minX, r.maxZ - r.minZ);
     }
     c.globalAlpha = 1;
@@ -101,6 +103,7 @@ export class Hud {
     // التسميات بخط عمودي ثابت
     c.save(); c.font = '700 22px Tajawal'; c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,.9)';
     for (const l of mapLabels) {
+      if (!!l.upper !== up && (l.upper || ['الفصل', 'المختبر', 'المكتبة', 'الورشة'].includes(l.t))) continue;
       const dx = l.x - px, dz = l.z - pz;
       const x = (dx * Math.cos(rot) - dz * Math.sin(rot)) * scale + S / 2, y = (dx * Math.sin(rot) + dz * Math.cos(rot)) * scale + S / 2;
       if (Math.hypot(x - S / 2, y - S / 2) < S / 2 - 24) c.fillText(l.t, x, y);

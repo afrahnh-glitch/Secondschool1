@@ -7,6 +7,8 @@ import { makeMaterials, Batcher, Colliders } from './world/kit.js';
 import { buildSchool } from './world/school.js';
 import { buildCourtyard } from './world/courtyard.js';
 import { buildCanteen, MENU, foodMesh } from './world/canteen.js';
+import { buildRooms } from './world/rooms.js';
+import { Elevator } from './world/elevator.js';
 import { loadHumanBase, createHuman } from './characters/humans.js';
 import { NPC, loadRobot, createRobot } from './characters/npc.js';
 import { Input } from './controls/input.js';
@@ -92,7 +94,17 @@ async function boot() {
   setLoad(0.15, 'نبني المدرسة…'); await frame();
   world.M = makeMaterials();
   buildSchool(world); setLoad(0.2); await frame();
+  buildRooms(world); world.elevator = new Elevator(world);
   buildCourtyard(world); buildCanteen(world); await frame();
+  // ارتفاع الأرضية: الدرج منحدر بين الطابقين، وغير ذلك تبقى في طابقها
+  world.groundAt = (x, z, y) => {
+    const st = world.stairs;
+    if (x > st.x0 && x < st.x1 && z > st.zTop - 0.3 && z < st.zBot + 0.3) {
+      const r = THREE.MathUtils.clamp((st.zBot - z) / (st.zBot - st.zTop), 0, 1) * st.H;
+      if (Math.abs(y - r) < 1.2) return r;
+    }
+    return y;
+  };
 
   setLoad(0.25, 'نحمّل الشخصيات…');
   await Promise.all([loadHumanBase(manager), loadRobot(manager)]);
@@ -115,7 +127,7 @@ async function boot() {
     pos: [-3.6, 21.2], yaw: Math.PI * 0.85, name: 'المساعد الذكي', interactRadius: 2.6, isGuide: true,
   });
   new NPC(world, mk({ name: 'نورة', skin: 0xf3d6c0, hair: 'buns', hairColor: 0x1c120d }), {
-    pos: [8.5, 16.5], yaw: -2.4, name: 'نورة', lines: ['أهلًا رزان! الفريق ينتظركِ في الساحة.', 'بقيت مهمة واحدة… جربي المقصف!'],
+    pos: [5.6, 14.0], yaw: -2.6, name: 'نورة', lines: ['أهلًا رزان! الفريق ينتظركِ في الساحة.', 'بقيت مهمة واحدة… جربي المقصف!'],
   });
   new NPC(world, mk({ name: 'دانة', skin: 0xffe6d6, hair: 'long', hairColor: 0x3a2618 }), {
     pos: [4.9, -9.6], yaw: -1.9, name: 'دانة', lines: ['تعالي نستكشف الساحة!', 'المقصف أمامكِ مباشرة، جرّبي الساندويتش!', 'النافورة أجمل مكان وقت الاستراحة.'],
@@ -214,6 +226,8 @@ function findFocus() {
     if (d < n.interactRadius && d < bd) { bd = d; best = n; }
   }
   if (best) return { kind: 'npc', npc: best, text: `تحدّثي مع ${best.name}` };
+  const ep = world.elevator.prompt(p);
+  if (ep) return { kind: 'elevator', text: ep };
   return null;
 }
 
@@ -222,7 +236,7 @@ const GUIDE_LINES = {
   yard: ['الساحة في نهاية الممر، أمامكِ مباشرة.', 'اسحبي الشاشة لتدوير الكاميرا.'],
   canteen: ['المقصف أمام باب الساحة، تابعي الممر المضيء.', 'لافتة «المقصف» المضيئة تدلّكِ عليه.'],
   meal: ['اقتربي من الكاونتر واختاري وجبتكِ.', 'العصير الطبيعي والزبادي خيار صحي.'],
-  free: ['أحسنتِ! بقية الغرف ستُفتح قريبًا.', 'جرّبي الركض في الساحة!'],
+  free: ['المصعد الزجاجي بجانب الاستقبال، والدرج على يسار المدخل.', 'مكتب المديرة في الطابق الثاني، والشرفة تطل على الساحة.', 'زوري الفصل والمختبر والمكتبة والورشة في الممر.'],
 };
 let guideI = 0;
 function controlsLine() { return isTouch ? 'العصا للحركة، وزر اليد للتفاعل.' : 'W A S D للحركة، E للتفاعل، Shift للركض.'; }
@@ -231,6 +245,7 @@ function interact() {
   sfx.init();
   if (!focus) return;
   if (focus.kind === 'counter') return openCanteen();
+  if (focus.kind === 'elevator') { world.elevator.go(world.elevator.level ? 0 : 1, player); hud.prompt(null); return; }
   const n = focus.npc;
   let line;
   if (n.opts.isGuide) {
@@ -366,6 +381,7 @@ function loop() {
   }
   const others = world.npcs.map(n => n.position);
   for (const d of world.doors) d.update(dt, player.position, others);
+  world.elevator.update(dt, player);
   camera.updateMatrixWorld(); _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
   for (const n of world.npcs) n.update(dt, t, player, camera.position, _fr);
   for (const f of world.anim) f(t, dt);

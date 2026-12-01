@@ -166,7 +166,7 @@ export class Colliders {
   resolve(p, r) {
     for (let it = 0; it < 3; it++) {
       for (const b of this.boxes) {
-        if (!b.active || b.maxY < 0.3 || b.minY > 1.8) continue;
+        if (!b.active || b.maxY < p.y + 0.45 || b.minY > p.y + 1.8) continue;
         const cx = THREE.MathUtils.clamp(p.x, b.minX, b.maxX), cz = THREE.MathUtils.clamp(p.z, b.minZ, b.maxZ);
         const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
         if (d2 < r * r) {

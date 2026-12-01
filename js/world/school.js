@@ -91,7 +91,9 @@ export function buildSchool(world) {
   mapRect(-LX, LX, LZ0, LZ1, '#5f6fa8');
   wall(-LX, LZ0, -LX, LZ1, LH, 0.4, M.wall); wall(LX, LZ0, LX, LZ1, LH, 0.4, M.wall);
   wall(-LX, LZ0, -2.6, LZ0, LH, 0.4, M.wall); wall(2.6, LZ0, LX, LZ0, LH, 0.4, M.wall);
-  wall(-2.6, LZ0, 2.6, LZ0, LH - 4.2, 0.4, M.wall, { y0: 4.2 });
+  // فوق مدخل الممر: حافة البلاطة + ممر مفتوح للطابق الثاني
+  wall(-2.6, LZ0, 2.6, LZ0, 0.4, 0.4, M.wall, { y0: 4.2 });
+  wall(-2.6, LZ0, -1.5, LZ0, LH - 4.6, 0.4, M.wall, { y0: 4.6 }); wall(1.5, LZ0, 2.6, LZ0, LH - 4.6, 0.4, M.wall, { y0: 4.6 });
   // السقف مع منور زجاجي
   slab(-LX, LX, LZ0, 15, LH, 0.5, M.ceiling); slab(-LX, LX, 22, LZ1, LH, 0.5, M.ceiling);
   slab(-LX, -5, 15, 22, LH, 0.5, M.ceiling); slab(5, LX, 15, 22, LH, 0.5, M.ceiling);
@@ -100,7 +102,7 @@ export function buildSchool(world) {
   for (let x = -5; x <= 5; x += 2.5) B.add(boxGeo(0.1, 0.12, 7), M.silver, V(x, LH + 0.3, 18.5), null, null, { cast: false });
   // إضاءة مخفية في الجدران
   for (const s of [-1, 1]) strip(s * (LX - 0.22), s * (LX - 0.26), LZ0 + 0.3, LZ1 - 0.6, LH - 0.4, M.stripCyan, 0.06);
-  strip(-LX + 0.3, LX - 0.3, LZ0 + 0.22, LZ0 + 0.26, LH - 0.4, M.stripCyan, 0.06);
+  for (const [a, b] of [[-LX + 0.3, -1.6], [1.6, LX - 0.3]]) strip(a, b, LZ0 + 0.22, LZ0 + 0.26, LH - 0.4, M.stripCyan, 0.06);
   for (const s of [-1, 1]) strip(s * (LX - 0.22), s * (LX - 0.26), LZ0 + 0.3, LZ1 - 0.6, 0.06, M.stripViolet, 0.04);
   // حلقة ضوء معلقة
   const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.06, 12, 96), M.stripCyan);
@@ -114,10 +116,19 @@ export function buildSchool(world) {
   emb.rotation.x = -Math.PI / 2; emb.position.set(0, 0.025, 18.5); emb.receiveShadow = true; scene.add(emb);
 
   // شرفة الطابق الثاني (مرئية؛ الوصول في المرحلة الثانية)
-  slab(-LX, LX, LZ0, 14.6, 4.2, 0.35, M.pearl); ceil(-LX, LX, LZ0, 14.6, 4.2, 0.35);
+  slab(-LX, LX, LZ0, 14.6, 4.2, 0.4, M.pearl); ceil(-LX, LX, LZ0, 14.6, 4.2, 0.4);
   strip(-LX + 0.2, LX - 0.2, 14.58, 14.64, 4.2, M.stripCyan, 0.05);
-  B.add(boxGeo(LX * 2 - 0.4, 1.0, 0.03), M.glass, V(0, 5.05, 14.5), null, null, { cast: false });
-  B.add(rbox(LX * 2 - 0.4, 0.06, 0.08, 0.02), M.silver, V(0, 5.57, 14.5));
+  world.L2 = 4.6;
+  // درابزين زجاجي للشرفة مع فتحتين: للدرج (غربًا) ولمنصة المصعد (شرقًا)
+  const rail = (x1, z1, x2, z2, y = 4.6) => {
+    const alongX = Math.abs(x2 - x1) > Math.abs(z2 - z1), len = alongX ? Math.abs(x2 - x1) : Math.abs(z2 - z1);
+    const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+    B.add(boxGeo(alongX ? len : 0.03, 1.0, alongX ? 0.03 : len), M.glass, V(cx, y + 0.5, cz), null, null, { cast: false });
+    B.add(rbox(alongX ? len : 0.08, 0.06, alongX ? 0.08 : len, 0.02), M.silver, V(cx, y + 1.02, cz));
+    const b = alongX ? C.add(x1, x2, cz - 0.08, cz + 0.08, y, y + 1.1) : C.add(cx - 0.08, cx + 0.08, z1, z2, y, y + 1.1); b.noCam = true;
+  };
+  world.rail = rail;
+  rail(-9.8, 14.5, 7.4, 14.5); rail(9.6, 14.5, LX - 0.2, 14.5);
 
   // مكتب الاستقبال المنحني
   const desk = new THREE.Group();
@@ -139,8 +150,7 @@ export function buildSchool(world) {
   const deskScreen = screenMesh(world, 3.2, 1.8, 'reception'); deskScreen.position.set(11.75, 2.7, 19.5); deskScreen.rotation.y = -Math.PI / 2; scene.add(deskScreen);
 
   // شاشة المعلومات الكبيرة
-  const info = screenMesh(world, 4.6, 2.6, 'info'); info.position.set(-11.75, 2.9, 19.5); info.rotation.y = Math.PI / 2; scene.add(info);
-  B.add(rbox(0.12, 2.9, 4.9, 0.04), M.darkMetal, V(-11.85, 2.9, 19.5));
+  const info = screenMesh(world, 3.8, 2.15, 'info'); info.position.set(-6.2, 2.15, LZ0 + 0.26); scene.add(info);
 
   // جلسة انتظار
   const sofa = (x, z, ry, len = 2.4) => {
@@ -154,21 +164,27 @@ export function buildSchool(world) {
     const hw = (ry % Math.PI === 0) ? len / 2 : 0.5, hd = (ry % Math.PI === 0) ? 0.5 : len / 2;
     C.add(x - hw, x + hw, z - hd, z + hd, 0, 1.0);
   };
-  sofa(-7, 21.8, Math.PI); sofa(-7, 16.4, 0); sofa(-9.9, 19.1, Math.PI / 2, 2.0);
-  B.add(new THREE.CylinderGeometry(0.75, 0.75, 0.05, 40), M.silver, V(-7, 0.42, 19.1));
-  B.add(new THREE.CylinderGeometry(0.1, 0.14, 0.4, 16), M.silver, V(-7, 0.2, 19.1));
-  C.add(-7.7, -6.3, 18.4, 19.8, 0, 0.5);
-  B.add(new THREE.CylinderGeometry(2.3, 2.3, 0.015, 48), M.cushionViolet, V(-7.4, 0.01, 19.1), null, null, { cast: false });
-  plant(world, -11, 0, 13.3, 1.2); plant(world, 11, 0, 13.3, 1.2); plant(world, -11, 0, 25, 1.1); plant(world, 11, 0, 25, 1.1);
-  for (const p of [[-11, 13.3], [11, 13.3], [-11, 25], [11, 25]]) C.add(p[0] - 0.45, p[0] + 0.45, p[1] - 0.45, p[1] + 0.45, 0, 1);
+  sofa(-6, 21.8, Math.PI); sofa(-6, 16.4, 0); sofa(-8.7, 19.1, Math.PI / 2, 2.0);
+  B.add(new THREE.CylinderGeometry(0.75, 0.75, 0.05, 40), M.silver, V(-6, 0.42, 19.1));
+  B.add(new THREE.CylinderGeometry(0.1, 0.14, 0.4, 16), M.silver, V(-6, 0.2, 19.1));
+  C.add(-6.7, -5.3, 18.4, 19.8, 0, 0.5);
+  B.add(new THREE.CylinderGeometry(2.3, 2.3, 0.015, 48), M.cushionViolet, V(-6.4, 0.01, 19.1), null, null, { cast: false });
+  for (const p of [[-8.6, 13.1], [6.2, 13.1], [-8.6, 25.1], [11, 25]]) { plant(world, p[0], 0, p[1], 1.1); C.add(p[0] - 0.45, p[0] + 0.45, p[1] - 0.45, p[1] + 0.45, 0, 1); }
   mapLabels.push({ x: 0, z: 18.5, t: 'البهو' });
 
   // ================= الممر =================
   const CZ0 = -2, CZ1 = LZ0, CX = 2.6, CH = 4.2;
   slab(-CX, CX, CZ0, CZ1, -0.02, 0.04, M.marble, { cast: false });
   mapRect(-CX, CX, CZ0, CZ1, '#5f6fa8');
-  wall(-CX, CZ0, -CX, CZ1, CH, 0.3, M.wall); wall(CX, CZ0, CX, CZ1, CH, 0.3, M.wall);
-  slab(-CX, CX, CZ0, CZ1, CH, 0.4, M.ceiling); ceil(-CX, CX, CZ0, CZ1, CH, 0.4);
+  // جدران الممر بفتحات أبواب الغرف (عرض 1.8م)
+  const DW = 0.9, DH = 3.0;
+  for (const sx of [-CX, CX]) {
+    let z0 = CZ0;
+    for (const dz of [3.0, 8.2]) { wall(sx, z0, sx, dz - DW, CH, 0.3, M.wall); wall(sx, dz - DW, sx, dz + DW, CH - DH, 0.3, M.wall, { y0: DH }); z0 = dz + DW; }
+    wall(sx, z0, sx, CZ1, CH, 0.3, M.wall);
+  }
+  // سقف الطابق الأرضي = أرضية الطابق الثاني
+  slab(-16, 16, CZ0, CZ1, CH, 0.4, M.ceiling); ceil(-16, 16, CZ0, CZ1, CH, 0.4);
   strip(-0.5, 0.5, CZ0 + 0.3, CZ1 - 0.2, CH - 0.04, M.panelLight, 0.04);
   for (const s of [-1, 1]) {
     strip(s * (CX - 0.16), s * (CX - 0.2), CZ0 + 0.2, CZ1, 0.08, M.stripCyan, 0.03);
@@ -177,7 +193,8 @@ export function buildSchool(world) {
   const rooms = [['ثاني ثانوي 3', -1, 8.2], ['المختبر العلمي', 1, 8.2], ['المكتبة الرقمية', -1, 3.0], ['ورشة الروبوتات', 1, 3.0]];
   for (const [name, side, z] of rooms) {
     const lab = signMesh(name, 1.9, { w: 1024, h: 200, size: 108, color: '#ffffff', glow: '#6fd8ff', bg: 'rgba(20,28,52,0.85)' });
-    closedDoor(world, { x: side * (CX - 0.12), z, facing: -side, axis: 'z', labelMesh: lab });
+    lab.position.set(side * (CX - 0.17), 3.55, z); lab.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; scene.add(lab);
+    world.doors.push(new AutoDoor(world, { cx: side * CX, cz: z, width: 1.8, height: DH, axis: 'z' }));
   }
   // لوحات جدارية رقمية في الممر
   const holo = screenMesh(world, 1.8, 1.1, 'corridor');
@@ -189,7 +206,10 @@ export function buildSchool(world) {
   // ================= الواجهة الشمالية المطلة على الساحة =================
   const NZ = -2;
   wall(-16, NZ, -CX, NZ, H, 0.5, M.pearl); wall(CX, NZ, 16, NZ, H, 0.5, M.pearl);
-  wall(-CX, NZ, CX, NZ, H - CH, 0.5, M.pearl, { y0: CH });
+  wall(-CX, NZ, CX, NZ, 0.4, 0.5, M.pearl, { y0: CH });
+  wall(-CX, NZ, CX, NZ, H - 7.8, 0.5, M.pearl, { y0: 7.8 });
+  for (const s of [-1, 1]) { B.add(boxGeo(1.2, 3.2, 0.04), M.glass, V(s * 2.0, 4.6 + 1.6, NZ), null, null, { cast: false }); C.add(s > 0 ? 1.4 : -CX, s > 0 ? CX : -1.4, NZ - 0.15, NZ + 0.15, 4.6, 7.8); }
+  world.doors.push(new AutoDoor(world, { cx: 0, cz: NZ, width: 2.8, height: 3.2, axis: 'x', y0: 4.6 }));
   B.add(boxGeo(1.2, CH, 0.04), M.glass, V(-2.0, CH / 2, NZ), null, null, { cast: false });
   B.add(boxGeo(1.2, CH, 0.04), M.glass, V(2.0, CH / 2, NZ), null, null, { cast: false });
   C.add(-CX, -1.4, NZ - 0.15, NZ + 0.15, 0, CH); C.add(1.4, CX, NZ - 0.15, NZ + 0.15, 0, CH);
@@ -201,11 +221,8 @@ export function buildSchool(world) {
   }
   strip(-16, 16, NZ - 0.3, NZ - 0.34, H - 0.3, M.stripCyan, 0.06);
   strip(-16, 16, NZ - 0.3, NZ - 0.34, 4.55, M.stripViolet, 0.05);
-  // مظلة باب الساحة
-  B.add(rbox(6, 0.25, 2.2, 0.08), M.pearl, V(0, 4.45, NZ - 1.1));
-  strip(-3, 3, NZ - 2.17, NZ - 2.22, 4.4, M.stripCyan, 0.06);
   const yard = signMesh('الساحة المدرسية', 4.2, { w: 1024, h: 160, size: 100, color: '#ffffff', glow: '#6fd8ff' });
-  yard.position.set(0, 5.4, NZ - 0.3); yard.rotation.y = Math.PI; scene.add(yard);
+  yard.position.set(0, 8.7, NZ - 0.3); yard.rotation.y = Math.PI; scene.add(yard);
   const yardIn = signMesh('إلى الساحة والمقصف', 2.6, { w: 1024, h: 160, size: 96, color: '#ffffff', glow: '#6fd8ff' });
   yardIn.position.set(0, 3.7, NZ + 0.05); scene.add(yardIn);
 
@@ -214,7 +231,6 @@ export function buildSchool(world) {
   slab(-16, 16, NZ, LZ0, H - 0.1, 0.4, M.pearl);
   slab(-16, -LX, LZ0, FZ, H - 0.1, 0.4, M.pearl); slab(LX, 16, LZ0, FZ, H - 0.1, 0.4, M.pearl);
   // جوانب البهو المصمتة (مساحات خلفية) — تصادم
-  C.add(-16, -CX - 0.15, NZ, LZ0, 0, H); C.add(CX + 0.15, 16, NZ, LZ0, 0, H);
   C.add(-16, -LX - 0.2, LZ0, FZ, 0, H); C.add(LX + 0.2, 16, LZ0, FZ, 0, H);
   for (const s of [-1, 1]) {
     for (const z of [3, 12, 21]) B.add(boxGeo(0.06, 5.5, 6.5), M.winGlass, V(s * 16.27, 4.4, z));
@@ -235,7 +251,7 @@ export function screenMesh(world, w, h, kind) {
     if (kind === 'info') {
       line('أهلًا بكِ في مدرسة المستقبل', Hh * 0.2, 64);
       line('الفصل: ثاني ثانوي 3', Hh * 0.36, 46, 500, '#9fe3ff');
-      const items = [['الساحة والمقصف', '↑ عبر الممر'], ['الفصول والمختبر', 'الطابق الأرضي'], ['المكتبة والورشة', 'قريبًا']];
+      const items = [['الفصل • المختبر • المكتبة • الورشة', 'الممر'], ['مكتب المديرة', 'الطابق الثاني'], ['الساحة والمقصف', 'نهاية الممر']];
       items.forEach(([a, b], i) => { const y = Hh * (0.55 + i * 0.13); ctx.font = `700 40px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.fillText(a, W * 0.88, y); ctx.textAlign = 'left'; ctx.fillStyle = '#b9b0ff'; ctx.font = `500 36px ${FONT}`; ctx.fillText(b, W * 0.12, y); });
     } else if (kind === 'reception') {
       line('الاستقبال', Hh * 0.3, 80);

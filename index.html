@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#121838">
+  <title>مدينة المستقبل – الثانوية الثانية بالمستقبل</title>
+  <link rel="preload" href="assets/fonts/tajawal-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/tajawal-arabic-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 2l12 7v14l-12 7-12-7V9z%22 fill=%22%235fd2ff%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="vendor/gsap/gsap.min.js"></script>
+  <script type="importmap">
+  { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <canvas id="game" tabindex="0" aria-label="عالم اللعبة"></canvas>
+
+  <!-- شاشة التحميل والعنوان -->
+  <section id="loading" class="screen">
+    <div class="brand">
+      <svg class="emblem" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8be6ff"/><stop offset="1" stop-color="#b6a8ff"/></linearGradient>
+        </defs>
+        <path d="M60 6 L107 33 L107 87 L60 114 L13 87 L13 33 Z" fill="none" stroke="url(#eg)" stroke-width="4"/>
+        <path d="M60 22 L93 41 L93 79 L60 98 L27 79 L27 41 Z" fill="rgba(139,230,255,.12)" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>
+        <path d="M36 74 Q60 30 84 74" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+        <path d="M44 74 L44 60 M60 74 L60 50 M76 74 L76 60" stroke="url(#eg)" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="60" cy="40" r="5" fill="#fff"/>
+        <path d="M30 80 H90" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+      </svg>
+      <h1>مدينة المستقبل</h1>
+      <h2>الثانوية الثانية بالمستقبل</h2>
+      <div class="cls">الفصل: ثاني ثانوي 3</div>
+      <div id="loadPhase">
+        <div class="bar"><i id="loadBar"></i></div>
+        <div class="load-note" id="loadNote">نجهّز المدرسة…</div>
+      </div>
+      <div id="startPhase" hidden>
+        <button class="start-btn" id="startBtn"><span id="startIco"></span>ابدئي الجولة</button>
+        <div class="hint-row desk-only">
+          <span><kbd>W A S D</kbd> أو الأسهم للحركة</span><span>اسحبي بالفأرة لتدوير الكاميرا</span><span><kbd>E</kbd> للتفاعل</span><span><kbd>Shift</kbd> للركض</span>
+        </div>
+        <div class="hint-row touch-only">
+          <span>العصا يسارًا للحركة</span><span>اسحبي على الشاشة للكاميرا</span><span>زر اليد للتفاعل</span>
+        </div>
+      </div>
+      <div class="err" id="loadErr" hidden></div>
+    </div>
+  </section>
+
+  <div class="cine-title" id="cineTitle" hidden><b>الثانوية الثانية بالمستقبل</b><span>الفصل: ثاني ثانوي 3</span></div>
+  <button class="skip glass" id="skipBtn" hidden>تخطي</button>
+
+  <!-- واجهة اللعب -->
+  <div id="hud" hidden>
+    <div class="hud-player glass">
+      <div class="avatar" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="19" r="9" fill="#f3d2b8"/><path d="M14 19a10 10 0 0 1 20 0c0-7-4-11-10-11s-10 4-10 11z" fill="#2b1a12"/><path d="M33 17c3 3 3 9 1 13" stroke="#2b1a12" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M10 44c2-8 7-12 14-12s12 4 14 12z" fill="#3b3f78"/><path d="M20 32h8l-4 5z" fill="#eef2fb"/></svg>
+      </div>
+      <div>
+        <div class="nm">رزان <span class="lvl" id="lvl">المستوى 1</span></div>
+        <div class="xpbar"><i id="xpBar"></i></div>
+        <div class="xptxt" id="xpTxt">0 / 100 XP</div>
+      </div>
+    </div>
+    <div class="hud-obj glass" id="obj"><span class="ico" id="objIco"></span><span id="objText"></span><span class="dist" id="objDist"></span></div>
+    <div class="hud-map glass"><canvas id="minimap" width="300" height="300" aria-label="خريطة مصغرة"></canvas></div>
+    <div class="hud-btns">
+      <button class="ibtn glass" id="btnAch" aria-label="الإنجازات" title="الإنجازات"></button>
+      <button class="ibtn glass" id="btnSet" aria-label="الإعدادات" title="الإعدادات"></button>
+      <button class="ibtn glass" id="btnSnd" aria-label="الصوت" title="الصوت"></button>
+    </div>
+    <div id="prompt" class="glass"><span class="key desk-only">E</span><span id="promptText"></span></div>
+    <div class="dialog glass" id="dialog"><button class="close" id="dlgClose" aria-label="إغلاق"></button><div class="who" id="dlgWho"></div><div class="say" id="dlgSay"></div></div>
+    <div id="toast" class="glass"><b id="toastTitle"></b><span id="toastSub"></span></div>
+    <div id="touch">
+      <div class="joy glass touch-only" id="joy"><div class="knob" id="knob"></div></div>
+      <div class="act">
+        <button class="abtn small glass touch-only" id="btnRun" aria-label="ركض"><div><span id="runIco"></span><span class="lbl">ركض</span></div></button>
+        <button class="abtn glass" id="btnAct" aria-label="تفاعل"><div><span id="actIco"></span><span class="lbl">تفاعل</span></div></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- قائمة المقصف -->
+  <div class="panel" id="menuPanel" hidden>
+    <div class="card glass">
+      <div class="card-head"><div><h3><span id="menuIco"></span>قائمة المقصف</h3><p class="sub">اختاري وجبتكِ</p></div><button class="ibtn glass" data-close aria-label="إغلاق"></button></div>
+      <div class="menu-grid" id="menuGrid"></div>
+    </div>
+  </div>
+
+  <!-- الإنجازات -->
+  <div class="panel" id="achPanel" hidden>
+    <div class="card glass">
+      <div class="card-head"><div><h3><span id="achIco"></span>إنجازاتي</h3><p class="sub">النقاط والأوسمة</p></div><button class="ibtn glass" data-close aria-label="إغلاق"></button></div>
+      <div class="stats"><div class="stat"><b id="stLvl">1</b>المستوى</div><div class="stat"><b id="stXp">0</b>نقاط XP</div><div class="stat"><b id="stTasks">0/9</b>المهام</div></div>
+      <div class="badges" id="badges"></div>
+    </div>
+  </div>
+
+  <!-- الإعدادات -->
+  <div class="panel" id="setPanel" hidden>
+    <div class="card glass">
+      <div class="card-head"><div><h3><span id="setIco"></span>الإعدادات</h3><p class="sub">الجودة والصوت</p></div><button class="ibtn glass" data-close aria-label="إغلاق"></button></div>
+      <div style="font-weight:700">جودة الرسوم</div>
+      <div class="seg" id="qualSeg"><button data-q="low">منخفضة</button><button data-q="medium">متوسطة</button><button data-q="high">عالية</button></div>
+      <div class="row"><span>الموسيقى الهادئة</span><button class="pill-btn" id="musicBtn"></button></div>
+      <div class="row"><span>طريقة التحكم</span><span></span></div>
+      <div class="controls-help desk-only"><kbd>W A S D</kbd> / الأسهم: الحركة • <kbd>Shift</kbd>: ركض • <kbd>E</kbd>: تفاعل • سحب الفأرة: الكاميرا</div>
+      <div class="controls-help touch-only">العصا: الحركة • زر الركض • زر اليد: تفاعل • سحب الشاشة: الكاميرا</div>
+      <div class="row"><span>بدء التقدم من جديد</span><button class="pill-btn danger" id="resetBtn"></button></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

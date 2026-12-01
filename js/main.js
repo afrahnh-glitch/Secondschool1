@@ -175,7 +175,7 @@ async function boot() {
   });
 
   // ===== المديرة هيفاء: تستقبل رزان في البهو ثم تعود لمكتبها =====
-  world.cast.principal = new NPC(world, createHuman({ name: 'المديرة هيفاء', labelSub: 'مديرة المدرسة', skin: 0xf3d6c0, hair: 'hijab', hijabColor: 0x1f2238,
+  world.cast.principal = new NPC(world, createHuman({ name: 'المديرة هيفاء', labelSub: 'مديرة المدرسة', skin: 0xf3d6c0, hair: 'long', hairColor: 0x1e120c,
     dress: 0x232845, shirt: 0x2f3560, accent: 0xd8b25a, coat: 0x343b6a, coatBottom: 0.82, coatOpen: 0.26, scale: 0.97, formalWalk: true, labelColor: '#ffe3a6' }), {
     pos: [1.8, 20.6], yaw: face(1.8, 20.6, 0, 26), name: 'المديرة هيفاء', gestures: false,
     lines: ['أهلًا بكِ يا رزان في مدرستنا!', 'بانتظار إنجازات فريقنا!', 'أتابع تقدم الفريق… استمري يا بطلة!'],
@@ -194,7 +194,8 @@ async function boot() {
   { const tx = -4.8, tz = -26.4, a = 0.6, cx = tx + Math.cos(a) * 0.95, cz = tz + Math.sin(a) * 0.95, yaw = Math.atan2(tx - cx, tz - cz);
     new NPC(world, mk({ name: 'طالبة', skin: 0xfbe3d3, hair: 'parted', hairColor: 0x2b1b12 }), {
       pos: seatAt(cx, cz, yaw), yaw, sit: true, name: 'طالبة', lines: ['الطابور سريع اليوم!'],
-    }); }
+    });
+    const taken = world.seats.find(st => Math.hypot(st.x - cx, st.z - cz) < 0.05); if (taken) taken.taken = true; }
   for (const [cls, i, hair, skin] of [[3, 1, 'long', 0xf3d6c0], [3, 5, 'buns', 0xf0cdb4], [1, 4, 'parted', 0xf6dccb], [2, 2, 'long', 0xecc7ad], [2, 7, 'buns', 0xfbe3d3]]) {
     const [x, z] = world.rooms.classes[cls].seats[i];
     new NPC(world, mk({ name: 'طالبة', skin, hair, hairColor: 0x2a1a12 }), { pos: seatAt(x, z, Math.PI), y: world.L2, yaw: Math.PI, sit: true, name: 'طالبة', lines: cls === 3 ? ['الحصة القادمة فيزياء!', 'فصلنا أجمل فصل!'] : ['مرحبًا! هذا فصل ثاني ثانوي ' + cls + '.'] });
@@ -289,10 +290,16 @@ let focus = null;
 function findFocus() {
   if (!started || cine || hud.panelOpen || buying || tasks.busy || !input.enabled) return null;
   const p = player.position;
+  if (seat) return { kind: 'stand', text: 'قومي من المقعد' };
   const tf = tasks.focus(p);
   if (tf) return tf;
   const c = world.canteen;
   if (p.distanceTo(c.counter) < c.zoneRadius && p.z < -26.5 && c.inside(p)) return { kind: 'counter', text: 'اطلبي من المقصف' };
+  if (p.y < 1) {
+    let bs = null, bd2 = 0.85;
+    for (const st of world.seats) { if (st.taken) continue; const d = Math.hypot(p.x - st.x, p.z - st.z); if (d < bd2) { bd2 = d; bs = st; } }
+    if (bs) return { kind: 'seat', seat: bs, text: heldFood ? 'اجلسي وتناولي وجبتكِ' : 'اجلسي على المقعد' };
+  }
   let best = null, bd = 1e9;
   for (const n of world.npcs) {
     if (!n.interactRadius) continue;
@@ -320,6 +327,8 @@ function interact() {
   sfx.init();
   if (!focus) return;
   if (focus.kind === 'counter') return openCanteen();
+  if (focus.kind === 'seat') return sitDown(focus.seat);
+  if (focus.kind === 'stand') return standUp();
   if (focus.kind === 'elevator') { world.elevator.go(world.elevator.level ? 0 : 1, player); hud.prompt(null); return; }
   if (focus.kind === 'task') { tasks.start(focus.id); return; }
   const n = focus.npc;
@@ -360,7 +369,34 @@ function updatePrincipal() {
 }
 
 // ---------------- المقصف: اختيار الوجبة ----------------
-let buying = false, heldFood = null;
+let buying = false, heldFood = null, tableFood = null, seat = null;
+
+// ---------------- الجلوس في المقصف ----------------
+function sitDown(st) {
+  seat = st; st.taken = true; hud.hideDialog(); sfx.click();
+  const sx = st.x + Math.sin(st.yaw) * 0.3, sz = st.z + Math.cos(st.yaw) * 0.3;
+  player.seated = true; player.speed = 0;
+  gsap.to(player, { yaw: player.yaw + Math.atan2(Math.sin(st.yaw - player.yaw), Math.cos(st.yaw - player.yaw)), duration: 0.3 });
+  gsap.to(player.position, { x: sx, z: sz, duration: 0.35, ease: 'power2.out' });
+  razan.sit(true);
+  // إن كانت تحمل وجبة: تضعها على الطاولة أمامها
+  if (heldFood) {
+    if (tableFood) tableFood.removeFromParent();
+    const f = heldFood; heldFood = null; tableFood = f;
+    scene.attach(f);
+    const dx = st.x - st.tx, dz = st.z - st.tz, L = Math.hypot(dx, dz);
+    gsap.to(f.position, { x: st.tx + dx / L * 0.34, y: st.top, z: st.tz + dz / L * 0.34, duration: 0.6, delay: 0.35, ease: 'power2.inOut' });
+    gsap.to(f.rotation, { x: 0, y: st.yaw, z: 0, duration: 0.6, delay: 0.35 });
+    setTimeout(() => { hud.toast('بالعافية!', 'استمتعي بوجبتكِ'); sfx.pickup(); }, 900);
+  }
+}
+function standUp(snap = false) {
+  const st = seat; if (!st) return; seat = null; st.taken = false;
+  player.seated = false; razan.sit(false);
+  if (snap) return;
+  const back = { x: st.x - Math.sin(st.yaw) * 0.4, z: st.z - Math.cos(st.yaw) * 0.4 };
+  gsap.to(player.position, { ...back, duration: 0.35, ease: 'power2.out', onComplete: () => world.colliders.resolve(player.position, player.radius) });
+}
 function openCanteen() {
   input.enabled = false;
   seller.ch.lookTarget = player.position.clone().setY(1.5);
@@ -383,6 +419,7 @@ function buyMeal(item) {
   scene.add(food);
   burst(tray.clone().add(new THREE.Vector3(0, 0.2, 0)), 0xffcf8a);
   if (heldFood) { heldFood.removeFromParent(); heldFood = null; }
+  if (tableFood) { tableFood.removeFromParent(); tableFood = null; }
   const tl = gsap.timeline();
   tl.to(food.position, { x: tray.x, z: tray.z, duration: 0.6, ease: 'power2.out' })
     .to(food.rotation, { y: Math.PI * 2, duration: 0.9, ease: 'power1.inOut' }, 0)
@@ -479,6 +516,11 @@ function loop() {
   requestAnimationFrame(loop);
   timer.update(); const dt = Math.min(timer.getDelta(), 0.05); t += dt;
   const inp = input.read();
+  if (seat && !cine) {
+    // تحريك العصا أو المفاتيح يُنهي الجلوس، والتنقل الفوري يلغيه
+    if (Math.hypot(player.position.x - seat.x, player.position.z - seat.z) > 1.2) standUp(true);
+    else if (Math.hypot(inp.x, inp.y) > 0.4 && !gsap.isTweening(player.position)) standUp();
+  }
   if (started) player.update(dt, cine ? { x: 0, y: 0, run: false, look: { dx: 0, dy: 0 } } : inp, t);
   else { // دوران بطيء خلف شاشة البداية
     const a = t * 0.05; camera.position.set(Math.sin(a) * 46, 24, 4 + Math.cos(a) * 46); camera.lookAt(0, 2, -6);
@@ -510,6 +552,7 @@ function loop() {
     updatePrincipal();
     // التفاعل
     focus = findFocus();
+    if (focus?.kind === 'npc') focus.npc.engaged = Math.max(focus.npc.engaged ?? 0, 0.4);
     hud.prompt(focus?.text);
     hud.minimap(player, o.target ? [o.target.x, o.target.z] : null, world.npcs, dt);
   }

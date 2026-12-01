@@ -27,7 +27,7 @@ export class Player {
     this.camPitch = THREE.MathUtils.clamp(this.camPitch + inp.look.dy * 0.0038, -0.15, 1.05);
 
     let mx = inp.x, my = inp.y;
-    if (this.frozen || this.cinematic) mx = my = 0;
+    if (this.frozen || this.cinematic || this.seated) mx = my = 0;
     const amt = Math.hypot(mx, my);
     const target = amt > 0.05 ? (inp.run ? 4.3 : 2.05) * Math.min(1, amt * 1.15) : 0;
     this.speed = THREE.MathUtils.damp(this.speed, target, target > this.speed ? 7 : 10, dt);

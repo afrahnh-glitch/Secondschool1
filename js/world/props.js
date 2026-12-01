@@ -95,6 +95,7 @@ export function umbrellaSet(world, x, z, mat) {
   for (let k = 0; k < 4; k++) {
     const a = k * Math.PI / 2 + Math.PI / 4; const cx = x + Math.cos(a) * 1.0, cz = z + Math.sin(a) * 1.0;
     chair(world, cx, cz, -a - Math.PI / 2);
+    (world.seats ??= []).push({ x: cx, z: cz, yaw: -a - Math.PI / 2, tx: x, tz: z, top: 0.77, taken: false });
   }
   C.add(x - 0.75, x + 0.75, z - 0.75, z + 0.75, 0, 0.8);
 }

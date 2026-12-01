@@ -139,7 +139,7 @@ export class TaskManager {
     const d = DIALOG[npc.key]; if (!d) return false;
     const done = this.progress.done(d.task);
     const say = (txt, key) => { this.hud.dialog(npc.name, txt); this.voices?.play(`${npc.key}:${key}`, this.progress.s.muted); };
-    npc.talking = 3; npc.ch.gesture(npc.ch.isRobot ? 'Wave' : 'talk');
+    npc.talking = 3; npc.engaged = 6; npc.ch.gesture(npc.ch.isRobot ? 'Wave' : 'talk');
     if (done) { if (npc.lines?.length && Math.random() < 0.6) return false; say(d.thanks, 'thanks'); return true; }
     say(d.ask, 'ask');
     if (d.task === 'team' || d.task === 'physics') setTimeout(() => this.start(d.task), 900);

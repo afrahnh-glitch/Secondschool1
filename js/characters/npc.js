@@ -62,7 +62,10 @@ export class NPC {
         }
       }
     }
-    if (near && targetSpeed === 0 && !this.opts.sit) {
+    // لا تلتفت إلا الشخصية التي تتحدث معها رزان (أو المحددة للتفاعل)
+    if (this.engaged > 0) this.engaged -= dt;
+    const engaged = this.engaged > 0 && near;
+    if (engaged && targetSpeed === 0 && !this.opts.sit) {
       // الالتفات بالجسم نحو رزان عند الوقوف
       const want = Math.atan2(player.position.x - p.x, player.position.z - p.z);
       if (dPlayer < 3.0) this.yaw = lerpAngle(this.yaw, want, Math.min(1, dt * 2.5));
@@ -72,15 +75,13 @@ export class NPC {
       p.x += Math.sin(this.yaw) * this.speed * dt; p.z += Math.cos(this.yaw) * this.speed * dt;
     }
     this.root.rotation.y = this.yaw;
-    this.ch.lookTarget = near ? _v.copy(player.position).setY(player.position.y + 1.45).clone() : null;
+    this.ch.lookTarget = engaged ? _v.copy(player.position).setY(player.position.y + 1.45).clone() : null;
     this.ch.setLocomotion(this.speed);
     if (this.talking > 0) this.talking -= dt;
-    this.nextGesture -= dt;
-    if (this.nextGesture < 0 && this.speed < 0.1) { this.nextGesture = 6 + Math.random() * 8; if (this.opts.gestures !== false) this.ch.gesture(this.ch.isRobot ? 'Yes' : 'talk'); }
     if (vis) this.ch.update(dt, camPos); else this._skipDt = (this._skipDt ?? 0) + dt;
   }
   talk() {
-    this.talking = 3;
+    this.talking = 3; this.engaged = 6;
     this.ch.gesture(this.ch.isRobot ? 'Wave' : 'talk');
     const line = this.lines.length ? this.lines[this.li % this.lines.length] : '';
     this.li++;

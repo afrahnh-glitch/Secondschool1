@@ -92,12 +92,17 @@ export function buildCanteen(world) {
   // أرفف الوجبات الخفيفة
   shelves(world, -4.4, IZ + 0.3);
   C.add(-6.9, -1.9, ZB, IZ + 0.75, 0, 2.3);
-  // طاولات جلوس داخلية
+  // طاولات جلوس داخلية (كل كرسي مقعد يمكن الجلوس عليه)
+  const seats = (world.seats ??= []);
   for (const s of [-1, 1]) {
     const tx = s * 4.8, tz = -26.4;
     B.add(new THREE.CylinderGeometry(0.6, 0.6, 0.05, 32), M.wood, V(tx, 0.76, tz));
     B.add(new THREE.CylinderGeometry(0.05, 0.22, 0.74, 16), M.silver, V(tx, 0.37, tz));
-    for (const a of [0.6, 2.2, 3.8, 5.4]) chair(world, tx + Math.cos(a) * 0.95, tz + Math.sin(a) * 0.95, -a - Math.PI / 2, M.cushionViolet);
+    for (const a of [0.6, 2.2, 3.8, 5.4]) {
+      const cx = tx + Math.cos(a) * 0.95, cz = tz + Math.sin(a) * 0.95;
+      chair(world, cx, cz, -a - Math.PI / 2, M.cushionViolet);
+      seats.push({ x: cx, z: cz, yaw: -a - Math.PI / 2, tx, tz, top: 0.79, taken: false });
+    }
     C.add(tx - 0.7, tx + 0.7, tz - 0.7, tz + 0.7, 0, 0.8);
     plant(world, s * 6.4, 0.03, -24.8, 0.7);
   }
@@ -115,6 +120,7 @@ export function buildCanteen(world) {
     trayPos: new THREE.Vector3(0.4, 1.12, CZ + 0.18),
     sellerPos: new THREE.Vector3(0, 0, CZ - 1.0),
     inside: (p) => p.x > -X && p.x < X && p.z > ZB && p.z < ZF,
+    seats,
   };
 }
 

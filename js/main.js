@@ -16,6 +16,11 @@ import { Player } from './controls/player.js';
 import { Sfx } from './audio/sfx.js';
 import { Progress } from './systems/progress.js';
 import { Hud } from './ui/hud.js';
+import { TaskManager } from './systems/tasks.js';
+import { Bell } from './systems/bell.js';
+import { Voices } from './systems/voices.js';
+import { setGameSfx } from './ui/minigames.js';
+import { openTeacherPanel } from './ui/teacher.js';
 import { icon } from './ui/icons.js';
 
 const $ = (id) => document.getElementById(id);
@@ -86,7 +91,8 @@ manager.onProgress = (_, l, t) => { assetProgress = l / t; setLoad(0.25 + assetP
 function setLoad(f, note) { $('loadBar').style.width = Math.round(f * 100) + '%'; if (note) $('loadNote').textContent = note; }
 const frame = () => new Promise(r => requestAnimationFrame(() => r()));
 
-let player, razan, hud, beacon, seller;
+let player, razan, hud, beacon, seller, tasks, bell;
+const voices = new Voices();
 
 async function boot() {
   setLoad(0.05, 'نجهّز الخطوط…');
@@ -135,9 +141,8 @@ async function boot() {
     pos: [-4.6, -5], name: 'روبوت الساحة', path: [[-4.6, -5], [-4.6, -21.5]], speed: 0.8, pause: 2.5,
     lines: ['أحافظ على نظافة الساحة!', 'استمتعي بيومكِ!'],
   });
-  new NPC(world, createRobot({ name: 'روبوت صغير', scale: 0.2, tint: 0xd9f3ff }), {
-    pos: [13.5, 1.0], name: 'روبوت صغير', path: [[13.5, 1.0], [13.5, -1.0], [11.8, -1.0], [11.8, 1.0]], speed: 0.45, pause: 1.2,
-    lines: ['بيب بوب! أنتظر أوامر البرمجة.'],
+  world.cast.robot = new NPC(world, createRobot({ name: 'روبوت البرمجة', scale: 0.22, tint: 0xd9f3ff }), {
+    pos: [world.rooms.robotPad.start.x, world.rooms.robotPad.start.z], yaw: Math.PI, name: 'روبوت البرمجة', interactRadius: 0, gestures: false,
   });
 
   // ===== فريق رزان =====
@@ -151,7 +156,7 @@ async function boot() {
     pos: [6.6, 8.5], yaw: face(6.6, 8.5, 2.6, 8.2), name: 'جود', lines: ['أنا جود، أحب التجارب العلمية!', 'هذا مفاعل الطاقة النظيفة… ينتظر من يشغّله.'],
   });
   world.cast.sara = new NPC(world, mk({ name: 'سارة', labelSub: 'الروبوتات والبرمجة', skin: 0xfbe3d3, hair: 'buns', hairColor: 0x3a2418 }), {
-    pos: [7.2, 2.6], yaw: face(7.2, 2.6, 2.6, 3.0), name: 'سارة', lines: ['أنا سارة، أبرمج الروبوتات.', 'منطقة الاختبار جاهزة… قريبًا نحرّك الروبوت معًا.'],
+    pos: [9.6, 3.9], yaw: face(9.6, 3.9, 7.5, 2.8), name: 'سارة', lines: ['أنا سارة، أبرمج الروبوتات.', 'منطقة الاختبار جاهزة… قريبًا نحرّك الروبوت معًا.'],
   });
   world.cast.lama = new NPC(world, mk({ name: 'لمى', labelSub: 'التصميم والابتكار', skin: 0xf0cdb4, hair: 'long', hairColor: 0x4a2d1c }), {
     pos: [-7.8, 3.0], yaw: face(-7.8, 3.0, -2.6, 3.0), name: 'لمى', lines: ['أنا لمى، أحب التصميم والابتكار.', 'نواة الذكاء الاصطناعي تحتاج لغزًا بصريًا لتضيء.'],
@@ -200,6 +205,17 @@ async function boot() {
     lines: ['أهلًا وسهلًا! ماذا تختارين اليوم؟'],
   });
 
+  for (const k in world.cast) world.cast[k].key = k;
+  // طالبات الفسحة (يظهرن في الساحة عند الجرس)
+  const breakNpcs = [
+    new NPC(world, mk({ name: 'طالبة', skin: 0xf3d6c0, hair: 'long', hairColor: 0x2a1a12 }), { pos: [-6.5, -13], name: 'طالبة', path: [[-6.5, -13], [-6.5, -7], [-15, -6.5], [-15, -15.6]], speed: 1.1, lines: ['الفسحة أجمل وقت!'] }),
+    new NPC(world, mk({ name: 'طالبة', skin: 0xecc7ad, hair: 'buns', hairColor: 0x241510 }), { pos: [8.5, -24.5], yaw: 1.2, name: 'طالبة', lines: ['هيا إلى المقصف!'] }),
+    new NPC(world, mk({ name: 'طالبة', skin: 0xfbe3d3, hair: 'parted', hairColor: 0x2b1b12 }), { pos: [9.6, -23.6], yaw: -2.2, name: 'طالبة', lines: ['جرّبي سلطة الفواكه!'] }),
+    new NPC(world, mk({ name: 'طالبة', skin: 0xf0cdb4, hair: 'long', hairColor: 0x4a2d1c }), { pos: seatAt(3.5, -15.5, -Math.PI / 2), yaw: -Math.PI / 2, sit: true, name: 'طالبة', lines: ['الجو جميل اليوم.'] }),
+  ];
+  const classNpcs = world.npcs.filter(n => n.opts.y === world.L2 && n.opts.sit);
+  bell = new Bell({ sfx, hud: { toast: (a, b) => hud?.toast(a, b) }, classNpcs, breakNpcs });
+
   // المديرة: إن سبق الترحيب فهي في مكتبها
   if (progress.s.greeted) sendPrincipalToOffice();
 
@@ -212,17 +228,16 @@ async function boot() {
   beacon.add(beam, ring); scene.add(beacon);
   world.anim.push((t) => { ring.scale.setScalar(1 + Math.sin(t * 3) * 0.12); beamMat.opacity = 0.16 + Math.sin(t * 2) * 0.05; });
 
-  // ===== الواجهة =====
+  // ===== الواجهة والمهام =====
   hud = new Hud(progress, sfx);
-  hud.objective(progress.objective, false);
+  setGameSfx(sfx);
+  tasks = new TaskManager({ world, player, progress, hud, sfx, voices, input, burst });
+  hud.tasks = tasks;
   progress.on((ev) => {
     hud.stats();
-    if (ev.type === 'objective') {
-      sfx.objective(); hud.objective(ev.next);
-      if (!ev.done.task) hud.toast('أحسنتِ!', `+${ev.done.xp} XP`);
-    }
-    if (ev.type === 'xp' && ev.levelUp) setTimeout(() => hud.toast(`المستوى ${progress.level}!`, 'تقدّم رائع'), 2500);
-    if (ev.type === 'reset') hud.objective(progress.objective);
+    if (ev.type === 'xp' && ev.levelUp) setTimeout(() => hud.toast(`المستوى ${progress.level}!`, 'تقدّم رائع'), 2600);
+    if (ev.type === 'allDone') tasks.onAllDone();
+    if (ev.type === 'reset') { tasks.reset(); }
   });
   bindUi();
 
@@ -248,11 +263,20 @@ function bindUi() {
   run.addEventListener('pointerdown', (e) => { e.preventDefault(); input.runToggle = !input.runToggle; run.classList.toggle('on', input.runToggle); });
   $('btnAch').onclick = () => { hud.stats(); hud.openPanel('achPanel'); };
   $('btnSet').onclick = () => { markQuality(); hud.openPanel('setPanel'); };
+  $('teacherBtn').onclick = () => { hud.closePanels(true); openTeacherPanel({ world, player, voices, bell, sfx, input }); };
   $('btnSnd').onclick = () => { progress.set('muted', !progress.s.muted); sfx.setMuted(progress.s.muted); hud.updateSound(); };
   $('musicBtn').onclick = () => { progress.set('music', !progress.s.music); sfx.toggleMusic(progress.s.music); hud.updateSound(); };
-  $('resetBtn').onclick = () => { progress.reset(); principalState = 'lobby'; { const pr = world.cast.principal; pr.opts.sit = false; pr.ch.sit(false); pr.root.position.set(1.8, 0, 20.6); } hud.stats(); hud.closePanels(); hud.toast('بداية جديدة', ''); if (heldFood) { heldFood.removeFromParent(); heldFood = null; } };
+  $('resetBtn').onclick = () => { if (!confirmReset()) return; progress.reset(); location.reload(); return; principalState = 'lobby'; { const pr = world.cast.principal; pr.opts.sit = false; pr.ch.sit(false); pr.root.position.set(1.8, 0, 20.6); } hud.stats(); hud.closePanels(); hud.toast('بداية جديدة', ''); if (heldFood) { heldFood.removeFromParent(); heldFood = null; } };
   document.querySelectorAll('#qualSeg button').forEach(b => b.onclick = () => { progress.set('quality', b.dataset.q); location.reload(); });
   addEventListener('resize', onResize);
+}
+let resetArm = 0;
+function confirmReset() {
+  const b = $('resetBtn');
+  if (Date.now() - resetArm < 4000) return true;
+  resetArm = Date.now(); b.innerHTML = icon('rotate-ccw', 18) + 'اضغطي مرة أخرى للتأكيد';
+  setTimeout(() => { b.innerHTML = icon('rotate-ccw', 18) + 'إعادة'; }, 4000);
+  return false;
 }
 function markQuality() { document.querySelectorAll('#qualSeg button').forEach(b => b.classList.toggle('on', b.dataset.q === QUALITY)); }
 function onResize() {
@@ -263,8 +287,10 @@ function onResize() {
 // أقرب عنصر تفاعلي
 let focus = null;
 function findFocus() {
-  if (!started || cine || hud.panelOpen || buying) return null;
+  if (!started || cine || hud.panelOpen || buying || tasks.busy || !input.enabled) return null;
   const p = player.position;
+  const tf = tasks.focus(p);
+  if (tf) return tf;
   const c = world.canteen;
   if (p.distanceTo(c.counter) < c.zoneRadius && p.z < -26.5 && c.inside(p)) return { kind: 'counter', text: 'اطلبي من المقصف' };
   let best = null, bd = 1e9;
@@ -295,15 +321,20 @@ function interact() {
   if (!focus) return;
   if (focus.kind === 'counter') return openCanteen();
   if (focus.kind === 'elevator') { world.elevator.go(world.elevator.level ? 0 : 1, player); hud.prompt(null); return; }
+  if (focus.kind === 'task') { tasks.start(focus.id); return; }
   const n = focus.npc;
-  let line;
+  sfx.click();
+  if (n.key === 'principal' && principalState !== 'office' && !progress.s.greeted) { progress.set('greeted', true); principalState = 'greeted'; }
+  if (tasks.onTalk(n)) return;
+  let line, vkey = null;
   if (n.opts.isGuide) {
-    const set = GUIDE_LINES[progress.objective.id] ?? GUIDE_LINES.free;
+    const nx = tasks.next;
+    const set = nx ? [`المهمة التالية: ${nx.name} (${nx.where}).`, 'تابعي عمود الضوء… يدلّكِ على مهمتكِ.', ...GUIDE_LINES.free] : GUIDE_LINES.free;
     line = guideI % 3 === 1 ? controlsLine() : set[guideI % set.length];
     guideI++; n.talk();
-  } else line = n.talk();
-  sfx.click();
+  } else { line = n.talk(); if (n.key) vkey = `${n.key}:${(n.li - 1) % n.lines.length}`; }
   hud.dialog(n.name, line);
+  if (vkey) voices.play(vkey, progress.s.muted);
 }
 
 // ---------------- المديرة هيفاء: ترحيب ثم المكتب ----------------
@@ -321,7 +352,7 @@ function updatePrincipal() {
   if (principalState === 'lobby' && !progress.s.greeted && d < 6.5) {
     principalState = 'greeted'; progress.set('greeted', true);
     pr.ch.gesture('talk', 3);
-    hud.dialog('المديرة هيفاء', 'أهلًا بكِ يا رزان في مدرستنا! بانتظار إنجازات فريقنا!');
+    hud.dialog('المديرة هيفاء', 'أهلًا بكِ يا رزان في مدرستنا! بانتظار إنجازات فريقنا!'); voices.play('principal:0', progress.s.muted);
     sfx.objective();
   }
   // بعد أن تبتعد رزان عن البهو تعود المديرة إلى مكتبها في الطابق الثاني
@@ -374,10 +405,10 @@ function buyMeal(item) {
 }
 
 function finishMeal(item) {
-  const first = progress.objective.id === 'meal';
+  const first = !progress.done('meal');
   progress.set('meal', item.id);
   progress.set('points', (progress.s.points ?? 0) + 1);
-  if (first) progress.completeObjective('meal'); else progress.addXp(5);
+  if (first) progress.completeTask(tasks.byId.meal); else progress.addXp(5);
   sfx.success();
   burst(player.position.clone().add(new THREE.Vector3(0, 1.6, 0)), 0x8be6ff, 70);
   hud.toast('تم الإنجاز!', first ? `${item.name} • +50 XP • نقطة إنجاز` : `${item.name} • +5 XP`);
@@ -406,8 +437,11 @@ function updateBursts(dt) {
 }
 
 // ---------------- المشهد الافتتاحي ----------------
-let started = false, cine = null;
+let started = false, cine = null, lastObj = '';
 function startGame() {
+  const nm = ($('nameInput')?.value || '').trim().slice(0, 24);
+  if (nm) progress.set('name', nm);
+  hud.setPlayerName(progress.s.name);
   sfx.init(); sfx.setMuted(progress.s.muted); if (progress.s.music) sfx.toggleMusic(true);
   $('loading').classList.add('fade'); setTimeout(() => $('loading').hidden = true, 650);
   started = true;
@@ -432,7 +466,7 @@ function endCine() {
   gsap.to('#cineTitle', { opacity: 0, duration: 0.6, onComplete: () => $('cineTitle').hidden = true });
   $('hud').hidden = false;
   gsap.from('.hud-player, .hud-map, .hud-btns, #touch', { opacity: 0, y: -8, duration: 0.6, stagger: 0.05, clearProps: 'opacity,transform' });
-  hud.objective(progress.objective);
+  hud.objective(tasks.objective());
   // إن كانت قد اختارت وجبة سابقًا تبدأ وهي تحملها؟ لا — نكتفي بحفظ النقاط
   canvas.focus();
 }
@@ -463,19 +497,21 @@ function loop() {
 
   if (started && !cine) {
     // الأهداف
-    const o = progress.objective;
+    const o = tasks.objective();
+    if (o.text !== lastObj) { lastObj = o.text; hud.objective(o); }
+    if (!progress.s.entered && Math.hypot(player.position.x, player.position.z - 19) < 4.5) { progress.set('entered', true); progress.addXp(10); hud.toast('أهلًا بكِ!', '+10 XP'); sfx.objective(); }
     if (o.target) {
-      const d = Math.hypot(player.position.x - o.target[0], player.position.z - o.target[1]);
+      const d = player.position.distanceTo(o.target);
       hud.distance(d);
-      if (o.r && d < o.r) progress.completeObjective(o.id);
-      beacon.visible = d > 1.6;
-      beacon.position.set(o.target[0], 0, o.target[1]);
+      beacon.visible = d > 1.8 && !tasks.markers;
+      beacon.position.copy(o.target);
     } else { beacon.visible = false; hud.distance(null); }
+    tasks.update(dt, t); bell.update(dt);
     updatePrincipal();
     // التفاعل
     focus = findFocus();
     hud.prompt(focus?.text);
-    hud.minimap(player, o.target, world.npcs, dt);
+    hud.minimap(player, o.target ? [o.target.x, o.target.z] : null, world.npcs, dt);
   }
 
   // تكيّف الأداء: خفض الدقة إن انخفض معدل الإطارات
@@ -493,4 +529,4 @@ boot().catch((e) => {
 });
 
 // للاختبار الآلي
-window.__game = { world, get player() { return player; }, progress, startGame, get focus() { return focus; }, interact, buyMeal, MENU, camera, renderer };
+window.__game = { get tasks() { return tasks; }, get bell() { return bell; }, voices, world, get player() { return player; }, progress, startGame, get focus() { return focus; }, interact, buyMeal, MENU, camera, renderer };

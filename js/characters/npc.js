@@ -31,6 +31,11 @@ export class NPC {
   get position() { return this.root.position; }
   update(dt, t, player, camPos, frustum) {
     const p = this.root.position;
+    if (this.hidden) { this.root.visible = false; return; }
+    if (this.scripted) {   // حركة مبرمجة (مثل الروبوت في مهمة البرمجة)
+      this.root.visible = true; this.root.rotation.y = this.yaw;
+      this.ch.setLocomotion(this.scriptSpeed ?? 0); this.ch.update(dt, camPos); return;
+    }
     // إخفاء الشخصيات البعيدة أو خارج مجال الرؤية لتوفير الأداء
     _sph.center.set(p.x, 1, p.z);
     const dCam = camPos ? camPos.distanceTo(_sph.center) : 0;

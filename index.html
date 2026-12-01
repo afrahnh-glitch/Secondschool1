@@ -40,6 +40,7 @@
         <div class="load-note" id="loadNote">نجهّز المدرسة…</div>
       </div>
       <div id="startPhase" hidden>
+        <label class="name-field"><span>اسمكِ (يظهر على الشهادة)</span><input id="nameInput" type="text" maxlength="24" placeholder="اكتبي اسمكِ هنا" autocomplete="off"></label>
         <button class="start-btn" id="startBtn"><span id="startIco"></span>ابدئي الجولة</button>
         <div class="hint-row desk-only">
           <span><kbd>W A S D</kbd> أو الأسهم للحركة</span><span>اسحبي بالفأرة لتدوير الكاميرا</span><span><kbd>E</kbd> للتفاعل</span><span><kbd>Shift</kbd> للركض</span>
@@ -63,6 +64,7 @@
       </div>
       <div>
         <div class="nm">رزان <span class="lvl" id="lvl">المستوى 1</span></div>
+        <div class="pname" id="pname"></div>
         <div class="xpbar"><i id="xpBar"></i></div>
         <div class="xptxt" id="xpTxt">0 / 100 XP</div>
       </div>
@@ -99,7 +101,11 @@
     <div class="card glass">
       <div class="card-head"><div><h3><span id="achIco"></span>إنجازاتي</h3><p class="sub">النقاط والأوسمة</p></div><button class="ibtn glass" data-close aria-label="إغلاق"></button></div>
       <div class="stats"><div class="stat"><b id="stLvl">1</b>المستوى</div><div class="stat"><b id="stXp">0</b>نقاط XP</div><div class="stat"><b id="stTasks">0/9</b>المهام</div></div>
+      <div class="t-sec">المهام</div>
+      <div class="task-list" id="taskList"></div>
+      <div class="t-sec">الأوسمة</div>
       <div class="badges" id="badges"></div>
+      <div class="cert-row"><button class="pill-btn" id="certBtn" hidden></button></div>
     </div>
   </div>
 
@@ -113,6 +119,7 @@
       <div class="row"><span>طريقة التحكم</span><span></span></div>
       <div class="controls-help desk-only"><kbd>W A S D</kbd> / الأسهم: الحركة • <kbd>Shift</kbd>: ركض • <kbd>E</kbd>: تفاعل • سحب الفأرة: الكاميرا</div>
       <div class="controls-help touch-only">العصا: الحركة • زر الركض • زر اليد: تفاعل • سحب الشاشة: الكاميرا</div>
+      <div class="row"><span>وضع المعلمة (تنقّل سريع وتسجيل الأصوات)</span><button class="pill-btn" id="teacherBtn"></button></div>
       <div class="row"><span>بدء التقدم من جديد</span><button class="pill-btn danger" id="resetBtn"></button></div>
     </div>
   </div>

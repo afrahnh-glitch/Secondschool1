@@ -1,6 +1,7 @@
 // الواجهة: معلومات اللاعبة، الهدف الحالي، الخريطة، الحوار، الإشعارات، القوائم
 import { icon } from './icons.js';
 import { BADGES, TOTAL_TASKS } from '../systems/progress.js';
+import { showCertificate } from './minigames.js';
 import { mapShapes, mapLabels } from '../world/kit.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,12 +30,17 @@ export class Hud {
     $('dlgClose').innerHTML = icon('x', 18); $('menuIco').innerHTML = icon('utensils-crossed', 26);
     $('achIco').innerHTML = icon('trophy', 26); $('setIco').innerHTML = icon('settings', 26);
     $('resetBtn').innerHTML = icon('rotate-ccw', 18) + 'إعادة';
+    $('teacherBtn').innerHTML = icon('graduation-cap', 18) + 'فتح';
+    $('certBtn').innerHTML = icon('award', 18) + 'عرض شهادة الإنجاز';
+    $('certBtn').onclick = () => { this.closePanels(true); showCertificate(this.p.playerName, BADGES.filter(b => this.p.s.badges.includes(b.id)).map(b => b.name)); };
+    this.setPlayerName(this.p.s.name);
     document.querySelectorAll('[data-close]').forEach(b => { b.innerHTML = icon('x', 22); b.onclick = () => this.closePanels(); });
     document.querySelectorAll('.panel').forEach(p => p.addEventListener('pointerdown', (e) => { if (e.target === p) this.closePanels(); }));
     $('dlgClose').onclick = () => this.hideDialog();
     this.updateSound();
     this.stats();
   }
+  setPlayerName(n) { $('pname').textContent = n ? `اللاعبة: ${n}` : ''; }
   updateSound() { $('btnSnd').innerHTML = icon(this.p.s.muted ? 'volume-x' : 'volume-2', 24); $('musicBtn').innerHTML = icon('music', 18) + (this.p.s.music ? 'تعمل' : 'متوقفة'); }
   stats() {
     const xp = this.p.s.xp, lv = this.p.level, into = xp % 100;
@@ -42,6 +48,11 @@ export class Hud {
     $('xpBar').style.width = into + '%';
     $('xpTxt').textContent = `${into} / 100 XP`;
     $('stLvl').textContent = lv; $('stXp').textContent = xp; $('stTasks').textContent = `${this.p.s.tasks.length}/${TOTAL_TASKS}`;
+    if (this.tasks) $('taskList').innerHTML = this.tasks.list.map(t => {
+      const d = this.p.done(t.id);
+      return `<div class="task-item ${d ? 'done' : ''}"><span class="ti">${icon(d ? 'check' : t.icon, 20)}</span><div><b>${t.name}</b><small>${t.where}</small></div></div>`;
+    }).join('');
+    $('certBtn').hidden = !this.p.s.badges.includes('star');
     $('badges').innerHTML = BADGES.map(b => {
       const got = this.p.s.badges.includes(b.id);
       return `<div class="bdg ${got ? 'got' : ''}"><div class="medal">${icon(got ? 'award' : 'lock', 28)}</div><b>${b.name}</b><small>${got ? 'حصلتِ عليه!' : b.how}</small></div>`;

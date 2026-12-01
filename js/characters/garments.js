@@ -85,6 +85,7 @@ export class Rig {
       seg(s + 'Shoulder', s + 'Shoulder', s + 'Arm'); seg(s + 'Arm', s + 'Arm', s + 'ForeArm');
       seg(s + 'ForeArm', s + 'ForeArm', s + 'Hand'); seg(s + 'Hand', s + 'Hand', s + 'HandMiddle1'); seg(s + 'UpLeg', s + 'UpLeg', s + 'Leg');
       seg(s + 'Leg', s + 'Leg', s + 'Foot'); seg(s + 'Foot', s + 'Foot', s + 'ToeBase');
+      if (this.bones[s + 'ToeBase']) this.segments[s + 'ToeBase'] = { i: this.bones[s + 'ToeBase'].i, a: this.restPos[s + 'ToeBase'], b: this.restPos[s + 'ToeBase'].clone().add(new THREE.Vector3(0, 0, 0.08)) };
     }
   }
   // geo in rest-world space -> SkinnedMesh bound to this rig

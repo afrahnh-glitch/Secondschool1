@@ -41,43 +41,52 @@ export function buildRooms(world) {
   };
 
   // ======================================================
-  // 1) فصل ثاني ثانوي 3  (x -16..-2.6 , z 5..12)
+  // 1) مكتب المديرة — الطابق الأرضي (x -16..-2.6 , z 5..12)
   // ======================================================
   {
-    slab(-15.8, -2.75, 5.15, 11.8, 0.0, 0.025, wood2, { cast: false });
-    mapRect(-16, -2.6, 5, 12, '#7c74c9'); mapLabels.push({ x: -9.3, z: 8.5, t: 'الفصل' });
+    const oy = 0;
+    slab(-15.8, -2.75, 5.15, 11.8, oy, 0.025, M.wood, { cast: false });
+    mapRect(-16, -2.6, 5, 12, '#ffcf8a'); mapLabels.push({ x: -9.3, z: 8.5, t: 'مكتب المديرة' });
     ceilingLights(-16, -2.6, 5, 12);
-    for (const z of [6.9, 10.1]) innerWindow(-15.74, z, 2.2, 2.6, 1.9, Math.PI / 2);
-    // السبورة الذكية على الجدار الشمالي (z=5)
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.2), new THREE.MeshStandardMaterial({ color: 0x0e1430, roughness: 0.25, metalness: 0.4, emissive: 0x0a1030, emissiveIntensity: 0.4 }));
-    board.position.set(-9.3, 2.25, 5.18); scene.add(board);
-    B.add(rbox(4.85, 2.45, 0.08, 0.04), M.darkMetal, V(-9.3, 2.25, 5.12));
-    B.add(boxGeo(4.4, 0.03, 0.03), M.stripCyan, V(-9.3, 1.08, 5.2), null, null, { cast: false });
-    const title = signMesh('ثاني ثانوي 3', 2.6, { w: 1024, h: 200, size: 120, color: '#ffffff', glow: '#6fd8ff' });
-    title.position.set(-9.3, 3.75, 5.2); scene.add(title);
-    // جهاز العرض الهولوغرافي (مطفأ حتى إصلاح السبورة)
-    B.add(new THREE.CylinderGeometry(0.22, 0.28, 0.12, 24), M.silver, V(-9.3, 4.1, 7.0));
-    const holo = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.4, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0x6fd8ff, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-    holo.position.set(-9.3, 2.85, 7.0); holo.rotation.x = Math.PI; scene.add(holo);
-    R.board = { mesh: board, holo, pos: V(-9.3, 0, 6.2) };
-    // مكتب المعلمة
-    B.add(rbox(1.8, 0.06, 0.8, 0.02), deskTop, V(-13.2, 0.76, 6.3)); B.add(rbox(1.7, 0.7, 0.05, 0.02), M.violet, V(-13.2, 0.4, 6.65));
-    for (const s of [-1, 1]) B.add(rbox(0.05, 0.74, 0.7, 0.01), M.silver, V(-13.2 + s * 0.85, 0.37, 6.3));
-    B.add(rbox(0.5, 0.32, 0.03, 0.01), M.black, V(-13.2, 0.97, 6.15));
-    chair(world, -13.2, 5.65, 0, M.cushionViolet);
-    C.add(-14.15, -12.25, 5.85, 6.75, 0, 1);
-    // طاولات الطالبات (3×3) — الطالبات يواجهن السبورة
-    for (const x of [-12.2, -9.3, -6.4]) for (const z of [8.1, 9.7, 11.25]) {
-      B.add(rbox(1.25, 0.05, 0.6, 0.02), deskTop, V(x, 0.74, z));
-      B.add(rbox(1.2, 0.04, 0.02, 0.01), M.stripCyan, V(x, 0.74, z - 0.31), null, null, { cast: false });
-      for (const s of [-1, 1]) B.add(rbox(0.04, 0.72, 0.5, 0.01), M.silver, V(x + s * 0.58, 0.36, z));
-      B.add(rbox(0.34, 0.02, 0.24, 0.01), M.black, V(x - 0.25, 0.78, z), new THREE.Euler(-0.2, 0, 0));
-      chair(world, x, z + 0.55, Math.PI, M.cushion);
-      C.add(x - 0.65, x + 0.65, z - 0.32, z + 0.32, 0, 0.8);
+    for (const z of [6.6, 10.2]) innerWindow(-15.74, z, 2.2, 2.6, 1.9, Math.PI / 2);
+    // مكتب تنفيذي (المديرة تجلس خلفه وتواجه الباب)
+    const dx = -12.4, dz = 8.2;
+    B.add(rbox(1.0, 0.07, 2.4, 0.03), M.wood, V(dx, oy + 0.78, dz));
+    B.add(rbox(0.9, 0.74, 2.3, 0.04), M.pearl, V(dx - 0.05, oy + 0.39, dz));
+    B.add(boxGeo(0.02, 0.06, 2.2), M.stripWarm, V(dx + 0.42, oy + 0.6, dz), null, null, { cast: false });
+    B.add(rbox(0.04, 0.4, 0.62, 0.02), M.black, V(dx - 0.2, oy + 1.05, dz - 0.5), new THREE.Euler(0, 0, 0.1));
+    B.add(rbox(0.3, 0.04, 0.4, 0.01), M.silver, V(dx + 0.1, oy + 0.83, dz + 0.5));
+    C.add(dx - 0.55, dx + 0.55, dz - 1.25, dz + 1.25, oy, oy + 1);
+    const ec = new THREE.Group();
+    const seat = new THREE.Mesh(rbox(0.6, 0.12, 0.6, 0.05), M.black); seat.position.y = 0.5;
+    const back = new THREE.Mesh(rbox(0.6, 0.8, 0.12, 0.06), M.black); back.position.set(0, 0.95, -0.28);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.45, 8), M.silver); leg.position.y = 0.25;
+    const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20), M.silver); ft.position.y = 0.03;
+    ec.add(seat, back, leg, ft); ec.position.set(dx - 0.95, oy, dz); ec.rotation.y = Math.PI / 2; ec.updateMatrixWorld(true);
+    ec.traverse(o => { if (o.isMesh) B.addMatrix(o.geometry, o.material, o.matrixWorld); });
+    R.principalSpot = V(dx - 0.95, oy, dz); R.principalYaw = Math.PI / 2;
+    const plate = signMesh('المديرة هيفاء', 0.9, { w: 1024, h: 220, size: 120, color: '#ffffff', glow: '#ffcf8a', bg: 'rgba(30,30,50,0.95)' });
+    plate.position.set(dx + 0.52, oy + 0.95, dz); plate.rotation.y = Math.PI / 2; scene.add(plate);
+    // خزانة الأوسمة والكؤوس على الجدار الشمالي
+    const cx = -8.6, cz = 5.4;
+    B.add(rbox(3.2, 2.4, 0.5, 0.04), M.pearl, V(cx, oy + 1.2, cz));
+    B.add(boxGeo(3.0, 2.1, 0.02), M.glass, V(cx, oy + 1.25, cz + 0.26), null, null, { cast: false });
+    for (let k = 0; k < 3; k++) B.add(boxGeo(3.0, 0.03, 0.42), M.silver, V(cx, oy + 0.5 + k * 0.7, cz + 0.03));
+    const gold = new THREE.MeshStandardMaterial({ color: 0xffc95c, metalness: 0.9, roughness: 0.25 });
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) {
+      const x = cx - 1.1 + i * 0.72, y = oy + 0.53 + k * 0.7;
+      if ((i + k) % 2) { B.add(new THREE.CylinderGeometry(0.08, 0.04, 0.2, 16), gold, V(x, y + 0.2, cz + 0.05)); B.add(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 12), M.darkMetal, V(x, y + 0.05, cz + 0.05)); }
+      else B.add(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 24), gold, V(x, y + 0.13, cz + 0.1), new THREE.Euler(Math.PI / 2, 0, 0));
     }
-    R.classSeats = [];
-    for (const x of [-12.2, -9.3, -6.4]) for (const z of [8.1, 9.7, 11.25]) R.classSeats.push([x, z + 0.55]);
-    plant(world, -15.2, 0, 11.3, 0.9);
+    C.add(cx - 1.6, cx + 1.6, 5, cz + 0.3, oy, oy + 2.5);
+    // جلسة استقبال قرب الباب
+    const sofaM = new THREE.MeshStandardMaterial({ color: 0x5b5f8f, roughness: 0.85 });
+    B.add(rbox(2.4, 0.42, 0.85, 0.12), sofaM, V(-6.6, oy + 0.25, 11.15)); B.add(rbox(2.4, 0.55, 0.2, 0.1), sofaM, V(-6.6, oy + 0.65, 11.55));
+    B.add(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 32), M.silver, V(-6.6, oy + 0.42, 9.85)); B.add(new THREE.CylinderGeometry(0.08, 0.12, 0.4, 12), M.silver, V(-6.6, oy + 0.2, 9.85));
+    C.add(-7.85, -5.35, 10.7, 11.8, oy, oy + 1); C.add(-7.15, -6.05, 9.3, 10.4, oy, oy + 0.5);
+    plant(world, -15.2, oy, 5.6, 1.0); plant(world, -15.2, oy, 11.3, 0.9);
+    const vision = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: visionTex(), toneMapped: false }));
+    vision.position.set(-11.8, oy + 2.2, 11.83); vision.rotation.y = Math.PI; scene.add(vision);
   }
 
   // ======================================================
@@ -227,77 +236,43 @@ export function buildRooms(world) {
   }
 
   // ======================================================
-  // الطابق الثاني: ممر علوي + مكتب المديرة + غرفة المعلمات (مغلقة) + شرفة على الساحة
+  // الطابق الثاني: ممر علوي + فصول ثاني ثانوي 1 و2 و3 + غرفة المعلمات (مغلقة) + شرفة
   // ======================================================
   const UH = 8.4;
   slab(-2.6, 2.6, -2, 12, L2, 0.02, M.marble, { cast: false });
-  for (const sx of [-2.6, 2.6]) {
-    // الجدار الشرقي مفتوح عند باب المكتب، والغربي فيه باب مغلق
-    if (sx > 0) { wall(sx, -2, sx, 7.1, UH - L2, 0.3, M.wall, { y0: L2 }); wall(sx, 8.9, sx, 12, UH - L2, 0.3, M.wall, { y0: L2 }); wall(sx, 7.1, sx, 8.9, UH - L2 - 3, 0.3, M.wall, { y0: L2 + 3 }); }
-    else wall(sx, -2, sx, 12, UH - L2, 0.3, M.wall, { y0: L2 });
-  }
+  // جدار الممر الغربي: بابا فصلي ثاني 1 (z=1.5) وثاني 2 (z=8.2)
+  { let z0 = -2; for (const dz of [1.5, 8.2]) { wall(-2.6, z0, -2.6, dz - 0.9, UH - L2, 0.3, M.wall, { y0: L2 }); wall(-2.6, dz - 0.9, -2.6, dz + 0.9, UH - L2 - 3, 0.3, M.wall, { y0: L2 + 3 }); z0 = dz + 0.9; } wall(-2.6, z0, -2.6, 12, UH - L2, 0.3, M.wall, { y0: L2 }); }
+  // الجدار الشرقي: باب ثاني 3 (z=8)
+  wall(2.6, -2, 2.6, 7.1, UH - L2, 0.3, M.wall, { y0: L2 }); wall(2.6, 8.9, 2.6, 12, UH - L2, 0.3, M.wall, { y0: L2 }); wall(2.6, 7.1, 2.6, 8.9, UH - L2 - 3, 0.3, M.wall, { y0: L2 + 3 });
   slab(-2.6, 2.6, -2, 12, UH, 0.2, M.ceiling); ceil(-2.6, 2.6, -2, 12, UH, 0.3);
   strip(-0.5, 0.5, -1.7, 11.8, UH - 0.03, M.panelLight, 0.03);
   for (const s of [-1, 1]) strip(s * 2.43, s * 2.47, -1.8, 11.9, L2 + 0.08, M.stripCyan, 0.03);
-  world.doors.push(new AutoDoor(world, { cx: 2.6, cz: 8, width: 1.8, height: 3.0, axis: 'z', y0: L2 }));
-  const offSign = signMesh('مكتب المديرة', 1.9, { w: 1024, h: 200, size: 104, color: '#ffffff', glow: '#ffcf8a', bg: 'rgba(20,28,52,0.85)' });
-  offSign.position.set(2.43, L2 + 3.55, 8); offSign.rotation.y = -Math.PI / 2; scene.add(offSign);
-  const trSign = signMesh('غرفة المعلمات', 1.9, { w: 1024, h: 200, size: 104, color: '#ffffff', glow: '#6fd8ff', bg: 'rgba(20,28,52,0.85)' });
-  closedDoor(world, { x: -2.48, z: 8, facing: 1, axis: 'z', labelMesh: trSign, y: L2 });
-  const upInfo = signMesh('الطابق الثاني', 2.4, { w: 1024, h: 180, size: 100, color: '#ffffff', glow: '#9a8cff' });
-  upInfo.position.set(0, L2 + 3.4, 11.75); upInfo.rotation.y = Math.PI; scene.add(upInfo);
-  mapLabels.push({ x: 0, z: 9.5, t: 'الطابق ٢', upper: true });
-
-  // مكتب المديرة (x 2.6..15.75, z 4..12)
-  {
-    const oy = L2;
-    slab(2.75, 15.8, 4.15, 11.8, oy, 0.02, M.wood, { cast: false });
-    wall(2.6, 4, 16, 4, UH - oy, 0.3, M.wall, { y0: oy });
-    wall(2.6, 12, 12, 12, UH - 7.6, 0.4, M.wall, { y0: 7.6 });
-    slab(2.6, 16, 4, 12, UH, 0.2, M.ceiling); ceil(2.6, 16, 4, 12, UH, 0.3);
-    for (let x = 5; x < 15; x += 3.2) B.add(rbox(1.6, 0.04, 0.7, 0.02), M.panelLight, V(x, UH - 0.02, 8), null, null, { cast: false });
-    for (const z of [6.0, 10.0]) innerWindow(15.74, z, oy + 2.0, 2.8, 2.0, -Math.PI / 2);
-    mapRect(2.6, 16, 4, 12, '#ffcf8a', 'upper'); mapLabels.push({ x: 9.3, z: 8, t: 'مكتب المديرة', upper: true });
-    // مكتب تنفيذي
-    const dx = 12.0, dz = 8;
-    B.add(rbox(1.0, 0.07, 2.4, 0.03), M.wood, V(dx, oy + 0.78, dz));
-    B.add(rbox(0.9, 0.74, 2.3, 0.04), M.pearl, V(dx + 0.05, oy + 0.39, dz));
-    B.add(boxGeo(0.02, 0.06, 2.2), M.stripWarm, V(dx - 0.42, oy + 0.6, dz), null, null, { cast: false });
-    B.add(rbox(0.04, 0.4, 0.62, 0.02), M.black, V(dx + 0.2, oy + 1.05, dz - 0.5), new THREE.Euler(0, 0, -0.1));
-    B.add(rbox(0.3, 0.04, 0.4, 0.01), M.silver, V(dx - 0.1, oy + 0.83, dz + 0.5));
-    C.add(dx - 0.55, dx + 0.55, dz - 1.25, dz + 1.25, oy, oy + 1);
-    // كرسي تنفيذي
-    const ec = new THREE.Group();
-    const seat = new THREE.Mesh(rbox(0.6, 0.12, 0.6, 0.05), M.black); seat.position.y = 0.5;
-    const back = new THREE.Mesh(rbox(0.6, 0.8, 0.12, 0.06), M.black); back.position.set(0, 0.95, -0.28);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.45, 8), M.silver); leg.position.y = 0.25;
-    const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20), M.silver); ft.position.y = 0.03;
-    ec.add(seat, back, leg, ft); ec.position.set(dx + 0.95, oy, dz); ec.rotation.y = -Math.PI / 2; ec.updateMatrixWorld(true);
-    ec.traverse(o => { if (o.isMesh) B.addMatrix(o.geometry, o.material, o.matrixWorld); });
-    R.principalSpot = V(dx + 0.95, oy, dz);
-    // لوحة اسم
-    const plate = signMesh('المديرة هيفاء', 0.9, { w: 1024, h: 220, size: 120, color: '#ffffff', glow: '#ffcf8a', bg: 'rgba(30,30,50,0.95)' });
-    plate.position.set(dx - 0.52, oy + 0.95, dz); plate.rotation.y = -Math.PI / 2; scene.add(plate);
-    // خزانة الأوسمة والجوائز
-    B.add(rbox(3.2, 2.4, 0.5, 0.04), M.pearl, V(9.0, oy + 1.2, 11.65));
-    B.add(boxGeo(3.0, 2.1, 0.02), M.glass, V(9.0, oy + 1.25, 11.39), null, null, { cast: false });
-    for (let k = 0; k < 3; k++) B.add(boxGeo(3.0, 0.03, 0.42), M.silver, V(9.0, oy + 0.5 + k * 0.7, 11.62));
-    const gold = new THREE.MeshStandardMaterial({ color: 0xffc95c, metalness: 0.9, roughness: 0.25 });
-    for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) {
-      const x = 7.9 + i * 0.72, y = oy + 0.53 + k * 0.7;
-      if ((i + k) % 2) { B.add(new THREE.CylinderGeometry(0.08, 0.04, 0.2, 16), gold, V(x, y + 0.2, 11.6)); B.add(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 12), M.darkMetal, V(x, y + 0.05, 11.6)); }
-      else B.add(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 24), gold, V(x, y + 0.13, 11.55), new THREE.Euler(Math.PI / 2, 0, 0));
-    }
-    C.add(7.4, 10.6, 11.35, 12, oy, oy + 2.5);
-    // جلسة استقبال
-    const sofaM = new THREE.MeshStandardMaterial({ color: 0x5b5f8f, roughness: 0.85 });
-    B.add(rbox(2.4, 0.42, 0.85, 0.12), sofaM, V(5.4, oy + 0.25, 10.9)); B.add(rbox(2.4, 0.55, 0.2, 0.1), sofaM, V(5.4, oy + 0.65, 11.3));
-    B.add(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 32), M.silver, V(5.4, oy + 0.42, 9.6)); B.add(new THREE.CylinderGeometry(0.08, 0.12, 0.4, 12), M.silver, V(5.4, oy + 0.2, 9.6));
-    C.add(4.15, 6.65, 10.45, 11.45, oy, oy + 1); C.add(4.85, 5.95, 9.05, 10.15, oy, oy + 0.5);
-    plant(world, 15.2, oy, 4.6, 1.0); plant(world, 3.3, oy, 4.6, 0.9);
-    const vision = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: visionTex(), toneMapped: false }));
-    vision.position.set(9.0, oy + 2.0, 4.17); scene.add(vision);
+  const doorSign = (name, x, z, side, glowC = '#6fd8ff') => {
+    const sg = signMesh(name, 1.9, { w: 1024, h: 200, size: 104, color: '#ffffff', glow: glowC, bg: 'rgba(20,28,52,0.85)' });
+    sg.position.set(x - side * 0.17, L2 + 3.55, z); sg.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; scene.add(sg);
+  };
+  for (const [name, x, z, side] of [['ثاني ثانوي 1', -2.6, 1.5, -1], ['ثاني ثانوي 2', -2.6, 8.2, -1], ['ثاني ثانوي 3', 2.6, 8, 1]]) {
+    world.doors.push(new AutoDoor(world, { cx: x, cz: z, width: 1.8, height: 3.0, axis: 'z', y0: L2 }));
+    doorSign(name, x, z, side, name.endsWith('3') ? '#ffcf8a' : '#6fd8ff');
   }
+  const trSign = signMesh('غرفة المعلمات', 1.9, { w: 1024, h: 200, size: 104, color: '#ffffff', glow: '#6fd8ff', bg: 'rgba(20,28,52,0.85)' });
+  closedDoor(world, { x: 2.48, z: 1.0, facing: -1, axis: 'z', labelMesh: trSign, y: L2 });
+  const upInfo = signMesh('الطابق الثاني • الفصول', 3.0, { w: 1280, h: 180, size: 96, color: '#ffffff', glow: '#9a8cff' });
+  upInfo.position.set(0, L2 + 3.4, 11.75); upInfo.rotation.y = Math.PI; scene.add(upInfo);
+  mapLabels.push({ x: 0, z: 10.5, t: 'الطابق ٢', upper: true });
+
+  // جدران وأسقف الجناحين العلويين
+  wall(-2.6, 5, -16, 5, UH - L2, 0.3, M.wall, { y0: L2 });
+  slab(-16, -2.6, -2, 12, UH, 0.2, M.ceiling); ceil(-16, -2.6, -2, 12, UH, 0.3);
+  wall(2.6, 4, 16, 4, UH - L2, 0.3, M.wall, { y0: L2 });
+  wall(2.6, 12, 12, 12, UH - 7.6, 0.4, M.wall, { y0: 7.6 });
+  slab(2.6, 16, 4, 12, UH, 0.2, M.ceiling); ceil(2.6, 16, 4, 12, UH, 0.3);
+
+  R.classes = {};
+  R.classes[1] = classroom(world, { side: -1, z0: -2, z1: 5, y: L2, title: 'ثاني ثانوي 1', ceilY: UH, innerWindow });
+  R.classes[2] = classroom(world, { side: -1, z0: 5, z1: 12, y: L2, title: 'ثاني ثانوي 2', ceilY: UH, innerWindow });
+  R.classes[3] = classroom(world, { side: 1, z0: 4, z1: 12, y: L2, title: 'ثاني ثانوي 3', ceilY: UH, innerWindow, ours: true });
+  R.board = R.classes[3].board; R.classSeats = R.classes[3].seats;
 
   // الشرفة المطلة على الساحة
   {
@@ -311,6 +286,60 @@ export function buildRooms(world) {
   }
 
   buildStairs(world);
+}
+
+// ---------------- فصل دراسي (الطابق الثاني) ----------------
+// side: -1 الجناح الغربي، 1 الشرقي. السبورة على الجدار الشمالي (z0) والنوافذ على الجدار الخارجي
+function classroom(world, { side, z0, z1, y, title, ceilY, innerWindow, ours = false }) {
+  const { scene, B, C, M, slab } = world;
+  const sx = (v) => side * v, xmid = sx(9.3), depth = z1 - z0;
+  const deskTop = new THREE.MeshStandardMaterial({ color: 0xf3f4f8, roughness: 0.3 });
+  const bo = z0 === -2 ? 0.33 : 0.18;   // بُعد السبورة عن الجدار (الواجهة أسمك)
+  slab(Math.min(sx(2.75), sx(15.8)), Math.max(sx(2.75), sx(15.8)), z0 + 0.15, z1 - 0.15, y, 0.025, M.wood, { cast: false });
+  mapRect(Math.min(sx(2.6), sx(16)), Math.max(sx(2.6), sx(16)), z0, z1, ours ? '#9a8cff' : '#7c74c9', 'upper');
+  mapLabels.push({ x: xmid, z: (z0 + z1) / 2, t: title.replace('ثاني ثانوي ', 'ثاني '), upper: true });
+  for (let x = 4.6; x < 15; x += 3.2) for (let z = z0 + 1.6; z < z1 - 1; z += 2.6) B.add(rbox(1.6, 0.04, 0.7, 0.02), M.panelLight, V(sx(x), ceilY - 0.02, z), null, null, { cast: false });
+  for (const dz of [0.3, 0.7]) innerWindow(sx(15.74), z0 + depth * dz, y + 2.2, 2.4, 1.8, side > 0 ? -Math.PI / 2 : Math.PI / 2);
+  // السبورة الذكية
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.2), new THREE.MeshStandardMaterial({ color: 0x0e1430, roughness: 0.25, metalness: 0.4, emissive: 0x0a1030, emissiveIntensity: 0.4 }));
+  board.position.set(xmid, y + 2.25, z0 + bo); scene.add(board);
+  B.add(rbox(4.85, 2.45, 0.08, 0.04), M.darkMetal, V(xmid, y + 2.25, z0 + bo - 0.06));
+  B.add(boxGeo(4.4, 0.03, 0.03), ours ? M.stripWarm : M.stripCyan, V(xmid, y + 1.08, z0 + bo + 0.02), null, null, { cast: false });
+  const t = signMesh(title, 2.6, { w: 1024, h: 200, size: 120, color: '#ffffff', glow: ours ? '#ffcf8a' : '#6fd8ff' });
+  t.position.set(xmid, y + 3.6, z0 + bo + 0.02); scene.add(t);
+  B.add(new THREE.CylinderGeometry(0.22, 0.28, 0.12, 24), M.silver, V(xmid, ceilY - 0.3, z0 + 2.0));
+  const holo = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.4, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0x6fd8ff, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  holo.position.set(xmid, y + 2.85, z0 + 2.0); holo.rotation.x = Math.PI; scene.add(holo);
+  // مكتب المعلمة
+  const tx = sx(13.2), tz = z0 + 1.3;
+  B.add(rbox(1.8, 0.06, 0.8, 0.02), deskTop, V(tx, y + 0.76, tz)); B.add(rbox(1.7, 0.7, 0.05, 0.02), M.violet, V(tx, y + 0.4, tz + 0.35));
+  for (const s of [-1, 1]) B.add(rbox(0.05, 0.74, 0.7, 0.01), M.silver, V(tx + s * 0.85, y + 0.37, tz));
+  B.add(rbox(0.5, 0.32, 0.03, 0.01), M.black, V(tx, y + 0.97, tz - 0.15));
+  C.add(tx - 0.95, tx + 0.95, tz - 0.45, tz + 0.45, y, y + 1);
+  // طاولات الطالبات (3×3) تواجه السبورة
+  const seats = [], rows = depth > 7.5 ? [3.3, 5.0, 6.7] : [3.1, 4.7, 6.25];
+  for (const xx of [6.4, 9.3, 12.2]) for (const r of rows) {
+    const x = sx(xx), z = z0 + r;
+    B.add(rbox(1.25, 0.05, 0.6, 0.02), deskTop, V(x, y + 0.74, z));
+    B.add(rbox(1.2, 0.04, 0.02, 0.01), ours ? M.stripWarm : M.stripCyan, V(x, y + 0.74, z - 0.31), null, null, { cast: false });
+    for (const s of [-1, 1]) B.add(rbox(0.04, 0.72, 0.5, 0.01), M.silver, V(x + s * 0.58, y + 0.36, z));
+    B.add(rbox(0.34, 0.02, 0.24, 0.01), M.black, V(x - 0.25, y + 0.78, z), new THREE.Euler(-0.2, 0, 0));
+    chairAt(world, x, z + 0.55, Math.PI, y, M.cushion);
+    C.add(x - 0.65, x + 0.65, z - 0.32, z + 0.32, y, y + 0.8);
+    seats.push([x, z + 0.55]);
+  }
+  plant(world, sx(15.2), y, z1 - 0.6, 0.9);
+  return { board, holo, seats, pos: V(xmid, y, z0 + 1.2) };
+}
+function chairAt(world, x, z, ry, y, mat) {
+  const { B, M } = world;
+  const g = new THREE.Group();
+  const seat = new THREE.Mesh(rbox(0.46, 0.06, 0.44, 0.03), mat); seat.position.y = 0.45;
+  const back = new THREE.Mesh(rbox(0.46, 0.4, 0.05, 0.03), mat); back.position.set(0, 0.68, -0.21);
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.45, 8), M.silver); leg.position.y = 0.22;
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 16), M.silver); foot.position.y = 0.015;
+  g.add(seat, back, leg, foot); g.position.set(x, y, z); g.rotation.y = ry; g.updateMatrixWorld(true);
+  g.traverse(o => { if (o.isMesh) B.addMatrix(o.geometry, o.material, o.matrixWorld); });
 }
 
 // ---------------- الدرج من البهو إلى شرفة الطابق الثاني ----------------

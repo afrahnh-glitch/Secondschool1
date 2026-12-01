@@ -27,24 +27,27 @@ export async function loadHumanBase(manager) {
   if (d) clips.Cheer_Upper = new THREE.AnimationClip('Cheer_Upper', d.duration, d.tracks.filter(t => UPPER.test(t.name.split('.')[0])).map(t => t.clone()));
 }
 
-const COVER = /* glsl */`uniform float uHijab; varying vec3 vRest;\n`;
-function bodyMaterial(src, skin, hijab) {
+const COVER = /* glsl */`uniform float uHijab; uniform float uHem; uniform vec3 uSock; uniform vec3 uShoe; varying vec3 vRest;\n`;
+function bodyMaterial(src, skin, hijab, hem = 0.0, sock = 0xffffff, shoe = 0x1e2030) {
   const m = src.clone();
   m.color = new THREE.Color(skin); m.roughness = 0.62; m.metalness = 0;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uHijab = { value: hijab ? 1 : 0 };
+    sh.uniforms.uHem = { value: hem }; sh.uniforms.uSock = { value: new THREE.Color(sock) }; sh.uniforms.uShoe = { value: new THREE.Color(shoe) };
     sh.vertexShader = COVER + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vRest = position;`);
-    sh.fragmentShader = COVER + sh.fragmentShader.replace('void main() {', `void main() {
+    sh.fragmentShader = COVER + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      if (vRest.y <= uHem && abs(vRest.x) < 0.61) diffuseColor.rgb = uSock;
+      if (vRest.y < 0.11) diffuseColor.rgb = uShoe;`).replace('void main() {', `void main() {
       float ax = abs(vRest.x);
-      if (vRest.y < 0.105) discard;
-      if (vRest.y < 1.475 && ax < 0.61) discard;
-      if (vRest.y < 1.535 && ax > 0.058 && ax < 0.61) discard;
-      if (vRest.y < 1.515 && ax <= 0.058) discard;
+      if (vRest.y < 0.085) discard;
+      if (vRest.y < 1.475 && ax < 0.61 && vRest.y > uHem) discard;
+      if (vRest.y > uHem && vRest.y < 1.535 && ax > 0.058 && ax < 0.61) discard;
+      if (vRest.y > uHem && vRest.y < 1.515 && ax <= 0.058) discard;
       if (uHijab > 0.5 && vRest.y > 1.47 && vRest.z < 0.035) discard;
       if (uHijab > 0.5 && vRest.y > 1.47 && ax > 0.062 && vRest.z < 0.06) discard;`);
   };
-  m.customProgramCacheKey = () => 'ubcbody' + (hijab ? 'h' : 'n');
+  m.customProgramCacheKey = () => 'ubcbody2' + (hijab ? 'h' : 'n');
   return m;
 }
 
@@ -77,7 +80,7 @@ export function createHuman(opts) {
   root.traverse(o => {
     if (!o.isSkinnedMesh) return;
     o.castShadow = true; o.frustumCulled = false;
-    if (o.name === 'Superhero_Female') o.material = bodyMaterial(o.material, opts.skin, hijab);
+    if (o.name === 'Superhero_Female') o.material = bodyMaterial(o.material, opts.skin, hijab, opts.hem ? opts.hem + 0.03 : 0, opts.socks ?? 0xffffff, opts.shoe ?? 0x1e2030);
     else if (o.name === 'Eyebrows') { o.material = o.material.clone(); o.material.color = new THREE.Color(opts.hairColor ?? 0x2a1a12); if (hijab) o.material.color.set(0x2a1d16); }
   });
 
@@ -93,14 +96,15 @@ export function createHuman(opts) {
     parts.push(g);
   };
   const legs = ['Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'];
-  add(U.bodiceGeo(), opts.dress, ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm']);
-  add(U.skirtGeo(), opts.dress, legs, 2.2, 4);
+  add(U.bodiceGeo(), opts.top ?? opts.dress, ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm']);
+  add(U.skirtGeo(opts.hem ?? 0.065), opts.skirt ?? opts.dress, legs, 2.2, 4);
   for (const [s, k] of [[1, 'Left'], [-1, 'Right']]) {
     add(U.sleeveGeo(s), opts.shirt, ['Spine2', k + 'Shoulder', k + 'Arm', k + 'ForeArm']);
-    add(U.cuffGeo(s), opts.accent, [k + 'ForeArm', k + 'Hand'], 4, 2);
+    add(U.cuffGeo(s), opts.cuff ?? opts.accent, [k + 'ForeArm', k + 'Hand'], 4, 2);
   }
   add(U.collarGeo(), opts.shirt, ['Spine2', 'Neck'], 4, 2);
-  add(U.beltGeo(), opts.accent, ['Hips', 'Spine'], 4, 2);
+  for (const [sd, k] of [[1, 'Left'], [-1, 'Right']]) add(U.shoeGeo(sd), opts.shoe ?? 0x1e2030, [k + 'Foot', k + 'ToeBase'], 3, 2);
+  add(U.beltGeo(), opts.belt ?? opts.accent, ['Hips', 'Spine'], 4, 2);
   if (opts.coat) add(U.coatGeo(opts.coatBottom ?? 0.55, opts.coatOpen ?? 0.32), opts.coat, ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'], 3.2, 4);
   if (opts.apron) {
     const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -117,9 +121,6 @@ export function createHuman(opts) {
     rig.attach(mergeColored(h.drape, { roughness: 0.85, side: THREE.DoubleSide }), 'Spine2');
   } else attachHair(hairs[opts.hair] ?? hairs.long, rig, opts.hairColor ?? 0x2a1a12);
 
-  const shoeM = new THREE.MeshStandardMaterial({ color: opts.shoe ?? 0x1e2030 });
-  rig.attach(mergeColored(U.shoe(1, shoeM), { roughness: 0.35, metalness: 0.2 }), 'LeftFoot');
-  rig.attach(mergeColored(U.shoe(-1, shoeM), { roughness: 0.35, metalness: 0.2 }), 'RightFoot');
 
   if (opts.leader) {
     const pin = new THREE.Mesh(new THREE.OctahedronGeometry(0.02, 0), new THREE.MeshStandardMaterial({ color: 0x8be9ff, emissive: 0x3ad0ff, emissiveIntensity: 1.6, metalness: 0.6, roughness: 0.2 }));

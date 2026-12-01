@@ -103,7 +103,7 @@ export class Hud {
     // التسميات بخط عمودي ثابت
     c.save(); c.font = '700 22px Tajawal'; c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,.9)';
     for (const l of mapLabels) {
-      if (!!l.upper !== up && (l.upper || ['الفصل', 'المختبر', 'المكتبة', 'الورشة'].includes(l.t))) continue;
+      if (!!l.upper !== up && (l.upper || ['مكتب المديرة', 'المختبر', 'المكتبة', 'الورشة'].includes(l.t))) continue;
       const dx = l.x - px, dz = l.z - pz;
       const x = (dx * Math.cos(rot) - dz * Math.sin(rot)) * scale + S / 2, y = (dx * Math.sin(rot) + dz * Math.cos(rot)) * scale + S / 2;
       if (Math.hypot(x - S / 2, y - S / 2) < S / 2 - 24) c.fillText(l.t, x, y);

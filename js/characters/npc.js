@@ -15,7 +15,7 @@ export class NPC {
   constructor(world, ch, opts) {
     this.world = world; this.ch = ch; this.opts = opts;
     this.root = ch.root;
-    this.root.position.set(opts.pos[0], 0, opts.pos[1]);
+    this.root.position.set(opts.pos[0], opts.y ?? 0, opts.pos[1]);
     this.yaw = opts.yaw ?? 0; this.root.rotation.y = this.yaw;
     this.path = opts.path ?? null; this.pi = 0; this.wait = Math.random() * 2;
     this.speed = 0; this.maxSpeed = opts.speed ?? 1.15;

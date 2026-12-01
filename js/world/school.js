@@ -190,7 +190,7 @@ export function buildSchool(world) {
     strip(s * (CX - 0.16), s * (CX - 0.2), CZ0 + 0.2, CZ1, 0.08, M.stripCyan, 0.03);
     strip(s * (CX - 0.16), s * (CX - 0.2), CZ0 + 0.2, CZ1, CH - 0.25, M.stripViolet, 0.04);
   }
-  const rooms = [['ثاني ثانوي 3', -1, 8.2], ['المختبر العلمي', 1, 8.2], ['المكتبة الرقمية', -1, 3.0], ['ورشة الروبوتات', 1, 3.0]];
+  const rooms = [['مكتب المديرة', -1, 8.2], ['المختبر العلمي', 1, 8.2], ['المكتبة الرقمية', -1, 3.0], ['ورشة الروبوتات', 1, 3.0]];
   for (const [name, side, z] of rooms) {
     const lab = signMesh(name, 1.9, { w: 1024, h: 200, size: 108, color: '#ffffff', glow: '#6fd8ff', bg: 'rgba(20,28,52,0.85)' });
     lab.position.set(side * (CX - 0.17), 3.55, z); lab.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; scene.add(lab);
@@ -251,15 +251,15 @@ export function screenMesh(world, w, h, kind) {
     if (kind === 'info') {
       line('أهلًا بكِ في مدرسة المستقبل', Hh * 0.2, 64);
       line('الفصل: ثاني ثانوي 3', Hh * 0.36, 46, 500, '#9fe3ff');
-      const items = [['الفصل • المختبر • المكتبة • الورشة', 'الممر'], ['مكتب المديرة', 'الطابق الثاني'], ['الساحة والمقصف', 'نهاية الممر']];
+      const items = [['مكتب المديرة • المختبر • المكتبة • الورشة', 'الأرضي'], ['فصول ثاني ثانوي 1 • 2 • 3', 'الطابق الثاني'], ['الساحة والمقصف', 'نهاية الممر']];
       items.forEach(([a, b], i) => { const y = Hh * (0.55 + i * 0.13); ctx.font = `700 40px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.fillText(a, W * 0.88, y); ctx.textAlign = 'left'; ctx.fillStyle = '#b9b0ff'; ctx.font = `500 36px ${FONT}`; ctx.fillText(b, W * 0.12, y); });
     } else if (kind === 'reception') {
       line('الاستقبال', Hh * 0.3, 80);
       line('الثانوية الثانية بالمستقبل', Hh * 0.55, 48, 500, '#9fe3ff');
       line('نسعد بخدمتكِ', Hh * 0.78, 44, 500, '#d6d0ff');
     } else if (kind === 'corridor') {
-      line('ممر الفصول', Hh * 0.35, 76);
-      line('الفصل • المختبر • المكتبة • الورشة', Hh * 0.62, 44, 500, '#9fe3ff');
+      line('الطابق الأرضي', Hh * 0.35, 76);
+      line('المديرة • المختبر • المكتبة • الورشة', Hh * 0.62, 44, 500, '#9fe3ff');
     } else if (kind === 'courtyardHint') {
       line('الساحة والمقصف', Hh * 0.35, 76);
       line('تابعي الممر للأمام', Hh * 0.62, 50, 500, '#9fe3ff');

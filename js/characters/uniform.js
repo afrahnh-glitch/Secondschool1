@@ -16,12 +16,12 @@ export function bodiceGeo() {
   ], 40);
 }
 
-// تنورة طويلة حتى الكاحل بانسدال ناعم
-export function skirtGeo() {
-  const R = [];
-  for (let i = 0; i <= 12; i++) {
-    const t = i / 12, y = 1.0 + (0.065 - 1.0) * t;
-    const f = Math.pow(t, 1.2);
+// تنورة بانسدال ناعم؛ hem = ارتفاع الحافة (0.33 ≈ منتصف الساق، 0.065 = الكاحل)
+export function skirtGeo(hem = 0.065) {
+  const R = [], n = 12;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, y = 1.0 + (hem - 1.0) * t;
+    const f = Math.pow((1.0 - y) / 0.935, 1.2);
     R.push(ring(y, 0.205 + 0.13 * f, 0.118 + 0.17 * f, 0.155 + 0.13 * f, -0.03));
   }
   return loftGeometry(R, 44);
@@ -39,7 +39,7 @@ export function collarGeo() {
   return loftGeometry([ring(1.468, 0.09, 0.075, 0.1, -0.03), ring(1.505, 0.066, 0.06, 0.078, -0.03), ring(1.535, 0.062, 0.058, 0.074, -0.03)], 32);
 }
 export function beltGeo() {
-  return loftGeometry([ring(0.985, 0.202, 0.114, 0.152), ring(1.025, 0.188, 0.114, 0.142)], 40);
+  return loftGeometry([ring(0.955, 0.214, 0.124, 0.162), ring(1.035, 0.192, 0.118, 0.146)], 40);
 }
 
 // حجاب: يكشف الوجه فقط
@@ -81,4 +81,11 @@ export function coatGeo(bottom = 0.55, open = 0.32, flare = 0.06) {
   for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < seg; j++) { const a = i * row + j, b = a + 1, c = a + row, d = c + 1; idx.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   return g;
+}
+
+// حذاء مُجلَّد على عظمتي القدم ومشط القدم (يتبع الحركة بدقة)
+export function shoeGeo(side) {
+  const pts = [[-0.115, 0.03, 0.035, 0.03], [-0.09, 0.046, 0.05, 0.05], [-0.03, 0.05, 0.062, 0.058], [0.04, 0.05, 0.06, 0.048],
+    [0.1, 0.052, 0.042, 0.036], [0.15, 0.045, 0.03, 0.03], [0.185, 0.03, 0.022, 0.022]];
+  return loftGeometry(pts.map(([z, w, h, yc]) => ({ c: V(side * 0.111, yc, z), u: X, v: Y, ru: w, rv: h, rvb: Math.min(h, yc) })), 18, true, true);
 }

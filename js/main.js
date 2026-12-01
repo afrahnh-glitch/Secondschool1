@@ -114,7 +114,8 @@ async function boot() {
   scene.traverse(o => { if (o.isMesh && o.material?.transparent) o.castShadow = false; });
 
   // ===== الشخصيات =====
-  const uni = { dress: 0x3d4180, shirt: 0xeef2fb, accent: 0x5ad1ff };
+  // زي الطالبات: قميص أبيض وتنورة كحلية إلى منتصف الساق
+  const uni = { top: 0xf4f6fb, shirt: 0xf4f6fb, skirt: 0x1f2a4a, belt: 0x1f2a4a, cuff: 0xf4f6fb, accent: 0x5ad1ff, hem: 0.33, socks: 0xf2f3f6, shoe: 0x1c1f2c };
   razan = createHuman({ name: 'رزان', skin: 0xfff0e6, hair: 'long', hairColor: 0x24160f, ...uni, leader: true, scale: 0.92 });
   razan.label.visible = false; razan.label.material.opacity = 0;
   razan.update = ((u) => function (dt) { u.call(this, dt, null); this.label.visible = false; })(razan.update);
@@ -144,7 +145,7 @@ async function boot() {
     pos: [5.6, 14.0], yaw: -2.6, name: 'نورة', lines: ['أنا نورة، أنظّم مهام الفريق.', 'كل طالبة في غرفتها… مرّي عليهن!', 'المقصف في الساحة، أمام باب الممر.'],
   });
   world.cast.lin = new NPC(world, mk({ name: 'لين', labelSub: 'مهتمة بالتقنية', skin: 0xf6dccb, hair: 'parted', hairColor: 0x2b1b12 }), {
-    pos: [-7.4, 6.4], yaw: face(-7.4, 6.4, -3.5, 8.2), name: 'لين', lines: ['أنا لين، أحب التقنية!', 'السبورة الذكية تحتاج إصلاحًا… قريبًا نصلحها معًا.'],
+    pos: [7.4, 5.6], y: world.L2, yaw: face(7.4, 5.6, 2.6, 8), name: 'لين', lines: ['أنا لين، أحب التقنية!', 'السبورة الذكية تحتاج إصلاحًا… قريبًا نصلحها معًا.'],
   });
   world.cast.jood = new NPC(world, mk({ name: 'جود', labelSub: 'تحب العلوم', skin: 0xecc7ad, hair: 'long', hairColor: 0x241510 }), {
     pos: [6.6, 8.5], yaw: face(6.6, 8.5, 2.6, 8.2), name: 'جود', lines: ['أنا جود، أحب التجارب العلمية!', 'هذا مفاعل الطاقة النظيفة… ينتظر من يشغّله.'],
@@ -160,9 +161,11 @@ async function boot() {
   });
 
   // ===== المعلمة أفراح: تتنقل بين المختبر والممر والفصل =====
-  world.cast.teacher = new NPC(world, createHuman({ name: 'المعلمة أفراح', labelSub: 'معلمة الفيزياء', skin: 0xf6dccb, hair: 'hijab', hijabColor: 0x4a5a8a,
-    dress: 0x2c3354, shirt: 0xf4f6fb, accent: 0x7fd8ff, coat: 0xfafbff, coatBottom: 0.5, scale: 0.97, formalWalk: true, labelColor: '#bff0ff' }), {
-    pos: [5.5, 7.4], name: 'المعلمة أفراح', path: [[5.5, 7.4], [1.2, 8.2], [-1.2, 8.2], [-4.4, 7.0], [-1.2, 8.2], [1.2, 8.2]], speed: 1.0, pause: 3.5,
+  // المعلمة أفراح: قميص سماوي وتنورة سوداء إلى منتصف الساق
+  world.cast.teacher = new NPC(world, createHuman({ name: 'المعلمة أفراح', labelSub: 'معلمة الفيزياء', skin: 0xf6dccb, hair: 'buns', hairColor: 0x24160f,
+    top: 0x87ceeb, shirt: 0x87ceeb, cuff: 0x87ceeb, skirt: 0x15161b, belt: 0x15161b, accent: 0x87ceeb, hem: 0.33, socks: 0x1b1b20, shoe: 0x111111,
+    scale: 0.97, formalWalk: true, labelColor: '#bff0ff' }), {
+    pos: [5.5, 7.4], name: 'المعلمة أفراح', path: [[5.5, 7.4], [1.2, 8.2], [0, 5.5], [-1.2, 3.0], [-4.6, 2.4], [-1.2, 3.0], [0, 5.5], [1.2, 8.2]], speed: 1.0, pause: 3.5,
     lines: ['جاهزة لتجربة فيزيائية؟', 'الطاقة لا تفنى… بل تتحول من شكل إلى آخر!', 'كلما زاد ميل السطح زاد تسارع الكرة.', 'الاحتكاك يقاوم الحركة… ولولاه ما استطعنا المشي!'],
   });
 
@@ -187,9 +190,9 @@ async function boot() {
     new NPC(world, mk({ name: 'طالبة', skin: 0xfbe3d3, hair: 'parted', hairColor: 0x2b1b12 }), {
       pos: seatAt(cx, cz, yaw), yaw, sit: true, name: 'طالبة', lines: ['الطابور سريع اليوم!'],
     }); }
-  for (const [i, hair, skin] of [[1, 'long', 0xf3d6c0], [5, 'buns', 0xf0cdb4]]) {
-    const [x, z] = world.rooms.classSeats[i];
-    new NPC(world, mk({ name: 'طالبة', skin, hair, hairColor: 0x2a1a12 }), { pos: seatAt(x, z, Math.PI), yaw: Math.PI, sit: true, name: 'طالبة', lines: ['الحصة القادمة فيزياء!'] });
+  for (const [cls, i, hair, skin] of [[3, 1, 'long', 0xf3d6c0], [3, 5, 'buns', 0xf0cdb4], [1, 4, 'parted', 0xf6dccb], [2, 2, 'long', 0xecc7ad], [2, 7, 'buns', 0xfbe3d3]]) {
+    const [x, z] = world.rooms.classes[cls].seats[i];
+    new NPC(world, mk({ name: 'طالبة', skin, hair, hairColor: 0x2a1a12 }), { pos: seatAt(x, z, Math.PI), y: world.L2, yaw: Math.PI, sit: true, name: 'طالبة', lines: cls === 3 ? ['الحصة القادمة فيزياء!', 'فصلنا أجمل فصل!'] : ['مرحبًا! هذا فصل ثاني ثانوي ' + cls + '.'] });
   }
 
   seller = new NPC(world, createHuman({ name: 'موظفة المقصف', skin: 0xf2d2bc, hair: 'hijab', hijabColor: 0x3a3456, dress: 0x2f3a4a, shirt: 0xf3f3f3, accent: 0xffb347, apron: 0xf7f7f7, scale: 0.95 }), {
@@ -281,7 +284,8 @@ const GUIDE_LINES = {
   yard: ['الساحة في نهاية الممر، أمامكِ مباشرة.', 'اسحبي الشاشة لتدوير الكاميرا.'],
   canteen: ['المقصف أمام باب الساحة، تابعي الممر المضيء.', 'لافتة «المقصف» المضيئة تدلّكِ عليه.'],
   meal: ['اقتربي من الكاونتر واختاري وجبتكِ.', 'العصير الطبيعي والزبادي خيار صحي.'],
-  free: ['المصعد الزجاجي بجانب الاستقبال، والدرج على يسار المدخل.', 'مكتب المديرة في الطابق الثاني، والشرفة تطل على الساحة.', 'زوري الفصل والمختبر والمكتبة والورشة في الممر.'],
+  class: ['فصلكِ ثاني ثانوي 3 في الطابق الثاني.', 'المصعد الزجاجي بجانب الاستقبال، والدرج على يسار المدخل.'],
+  free: ['فصول ثاني ثانوي 1 و2 و3 في الطابق الثاني.', 'مكتب المديرة في الطابق الأرضي عند بداية الممر.', 'من الشرفة العلوية ترين الساحة والمقصف كاملين.'],
 };
 let guideI = 0;
 function controlsLine() { return isTouch ? 'العصا للحركة، وزر اليد للتفاعل.' : 'W A S D للحركة، E للتفاعل، Shift للركض.'; }
@@ -304,10 +308,11 @@ function interact() {
 
 // ---------------- المديرة هيفاء: ترحيب ثم المكتب ----------------
 let principalState = 'lobby';
+const isVisible = (n) => n.root.visible && n.position.distanceTo(camera.position) < 30;
 function sendPrincipalToOffice() {
-  const pr = world.cast.principal, c = world.rooms.principalSpot;
-  const [x, z] = [c.x - 0.3, c.z];                      // كرسي المكتب (الحوض فوق المقعد)
-  pr.root.position.set(x, world.L2, z); pr.yaw = -Math.PI / 2; pr.root.rotation.y = pr.yaw;
+  const pr = world.cast.principal, c = world.rooms.principalSpot, yaw = world.rooms.principalYaw;
+  // كرسي المكتب: يتقدم الجذر 0.3م ليستقر الحوض على المقعد
+  pr.root.position.set(c.x + Math.sin(yaw) * 0.3, c.y, c.z + Math.cos(yaw) * 0.3); pr.yaw = yaw; pr.root.rotation.y = yaw;
   pr.opts.sit = true; pr.ch.sit(true); pr.path = null; principalState = 'office';
 }
 function updatePrincipal() {
@@ -320,7 +325,7 @@ function updatePrincipal() {
     sfx.objective();
   }
   // بعد أن تبتعد رزان عن البهو تعود المديرة إلى مكتبها في الطابق الثاني
-  if (principalState === 'greeted' && (d > 16 || player.position.y > 2)) sendPrincipalToOffice();
+  if (principalState === 'greeted' && (d > 15 || player.position.y > 2) && !isVisible(pr)) sendPrincipalToOffice();
 }
 
 // ---------------- المقصف: اختيار الوجبة ----------------

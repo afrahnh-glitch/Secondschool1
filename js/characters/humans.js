@@ -11,7 +11,7 @@ let base = null; const hairs = {}; const clips = {};
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _up = new THREE.Vector3();
 export const MODEL_EXT = 'glb';
 
-const CLIP = { idle: 'Idle_Loop', walk: 'Walk_Loop', run: 'Jog_Fwd_Loop', talk: 'Idle_Talking_Loop', interact: 'Interact', pickup: 'PickUp_Table', dance: 'Dance_Loop', sit: 'Sitting_Idle_Loop', sitTalk: 'Sitting_Talking_Loop', formal: 'Walk_Formal_Loop' };
+const CLIP = { idle: 'Idle_Loop', walk: 'Walk_Loop', run: 'Jog_Fwd_Loop', talk: 'Idle_Talking_Loop', interact: 'Interact', pickup: 'PickUp_Table', dance: 'Dance_Loop', cheer: 'Cheer_Upper', sit: 'Sitting_Idle_Loop', sitTalk: 'Sitting_Talking_Loop', formal: 'Walk_Formal_Loop' };
 
 export async function loadHumanBase(manager) {
   const L = new GLTFLoader(manager), f = (n) => `assets/models/${n}.${MODEL_EXT}`;
@@ -21,6 +21,10 @@ export async function loadHumanBase(manager) {
     for (const t of c.tracks) if (t.name === 'root.position') { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] = 0; v[i + 1] = 0; v[i + 2] = 0; } }
     clips[c.name] = c;
   }
+  // احتفال بالجزء العلوي فقط (من رقصة الفرح): الساقان والحوض تبقى على حركتها الطبيعية
+  const UPPER = /^(spine_02|spine_03|neck_01|Head|clavicle_|upperarm_|lowerarm_|hand_|index_|middle_|ring_|pinky_|thumb_)/;
+  const d = clips.Dance_Loop;
+  if (d) clips.Cheer_Upper = new THREE.AnimationClip('Cheer_Upper', d.duration, d.tracks.filter(t => UPPER.test(t.name.split('.')[0])).map(t => t.clone()));
 }
 
 const COVER = /* glsl */`uniform float uHijab; varying vec3 vRest;\n`;
@@ -97,6 +101,7 @@ export function createHuman(opts) {
   }
   add(U.collarGeo(), opts.shirt, ['Spine2', 'Neck'], 4, 2);
   add(U.beltGeo(), opts.accent, ['Hips', 'Spine'], 4, 2);
+  if (opts.coat) add(U.coatGeo(opts.coatBottom ?? 0.55, opts.coatOpen ?? 0.32), opts.coat, ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'], 3.2, 4);
   if (opts.apron) {
     const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
     add(loftGeometry([0.98, 0.8, 0.6, 0.4, 0.3].map((y, i) => ({ c: new THREE.Vector3(0, y, -0.02), u: X, v: Z, ru: 0.215 + i * 0.03, rv: 0.135 + i * 0.035, rvb: 0.0 })), 30), opts.apron, legs, 2.2, 4);
@@ -134,10 +139,11 @@ export function createHuman(opts) {
   const mixer = new THREE.AnimationMixer(root);
   const act = {};
   for (const k in CLIP) if (clips[CLIP[k]]) act[k] = mixer.clipAction(clips[CLIP[k]]);
+  if (opts.formalWalk && act.formal) act.walk = act.formal;
   for (const n of ['idle', 'walk', 'run', 'sit']) { act[n].play(); act[n].setEffectiveWeight(n === 'idle' ? 1 : 0); }
   act.idle.time = Math.random() * 2;
   const headBone = rig.bones.Head.bone, neckBone = rig.bones.Neck.bone;
-  let overlay = null, overlayW = 0, overlayT = 0, seated = 0, seatedTarget = 0;
+  let overlay = null, overlayW = 0, overlayT = 0, seated = 0, seatedTarget = 0, upperOnly = false;
 
   const ch = {
     root: holder, rig, mixer, label, speed: 0, opts, lookTarget: null,
@@ -151,25 +157,25 @@ export function createHuman(opts) {
       if (k === 'talk' && seatedTarget) k = 'sitTalk';
       const a = act[k]; if (!a) return;
       if (overlay && overlay !== a) overlay.stop();
-      overlay = a; a.reset(); a.enabled = true;
+      overlay = a; a.reset(); a.enabled = true; upperOnly = (k === 'cheer');
       const once = (k === 'interact' || k === 'pickup');
       a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once;
       a.play();
-      overlayT = dur ?? (once ? a.getClip().duration - 0.15 : (k === 'dance' ? 2.0 : 3.2));
+      overlayT = dur ?? (once ? a.getClip().duration - 0.15 : (k === 'dance' || k === 'cheer' ? 2.0 : 3.2));
     },
     update(dt, camPos) {
       const s = this.speed;
       seated = THREE.MathUtils.damp(seated, seatedTarget, 6, dt);
       // طبقة الإيماءة فوق الحركة الأساسية
       if (overlay) { overlayT -= dt; overlayW = THREE.MathUtils.damp(overlayW, overlayT > 0 && s < 0.6 ? 1 : 0, 8, dt); if (overlayT <= 0 && overlayW < 0.02) { overlay.stop(); overlay = null; overlayW = 0; } }
-      const g = overlay ? overlayW : 0;
+      const g = overlay && !upperOnly ? overlayW : 0;
       const wIdle = THREE.MathUtils.clamp(1 - s / 1.0, 0, 1);
       const wRun = THREE.MathUtils.clamp((s - 2.4) / 1.6, 0, 1);
       const wWalk = Math.max(0, 1 - wIdle - wRun);
       const st = 1 - seated, rest = 1 - g;
       act.idle.setEffectiveWeight(wIdle * st * rest); act.walk.setEffectiveWeight(wWalk * st * (s > 0.6 ? 1 : rest)); act.run.setEffectiveWeight(wRun * st);
       act.sit.setEffectiveWeight(seated * rest);
-      if (overlay) overlay.setEffectiveWeight(g);
+      if (overlay) overlay.setEffectiveWeight(upperOnly ? overlayW * 9 : g);
       act.walk.timeScale = THREE.MathUtils.clamp(s / 1.35, 0.6, 1.7);
       act.run.timeScale = THREE.MathUtils.clamp(s / 3.6, 0.8, 1.35);
       mixer.update(dt);

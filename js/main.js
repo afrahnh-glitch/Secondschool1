@@ -123,37 +123,82 @@ async function boot() {
   const mk = (o) => createHuman({ ...uni, scale: 0.9 + Math.random() * 0.04, ...o });
   // مقعد/كرسي: الجذر يتقدم 0.3م أمام المقعد ليستقر الحوض عليه
   const seatAt = (x, z, yaw) => [x + Math.sin(yaw) * 0.3, z + Math.cos(yaw) * 0.3];
+  const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
+  world.cast = {};
+
+  // ===== الروبوتات =====
   new NPC(world, createRobot({ name: 'المساعد الذكي', sub: 'اضغطي للتحدث' }), {
     pos: [-3.6, 21.2], yaw: Math.PI * 0.85, name: 'المساعد الذكي', interactRadius: 2.6, isGuide: true,
   });
-  new NPC(world, mk({ name: 'نورة', skin: 0xf3d6c0, hair: 'buns', hairColor: 0x1c120d }), {
-    pos: [5.6, 14.0], yaw: -2.6, name: 'نورة', lines: ['أهلًا رزان! الفريق ينتظركِ في الساحة.', 'بقيت مهمة واحدة… جربي المقصف!'],
-  });
-  new NPC(world, mk({ name: 'دانة', skin: 0xffe6d6, hair: 'long', hairColor: 0x3a2618 }), {
-    pos: [4.9, -9.6], yaw: -1.9, name: 'دانة', lines: ['تعالي نستكشف الساحة!', 'المقصف أمامكِ مباشرة، جرّبي الساندويتش!', 'النافورة أجمل مكان وقت الاستراحة.'],
-  });
-  new NPC(world, mk({ name: 'لين', skin: 0xf6dccb, hair: 'parted', hairColor: 0x2b1b12 }), {
-    pos: seatAt(3.5, -8, -Math.PI / 2), yaw: -Math.PI / 2, sit: true, name: 'لين', lines: ['رزان، ساعديني في إصلاح السبورة… قريبًا!', 'الجلسة هنا هادئة وجميلة.'],
-  });
-  new NPC(world, mk({ name: 'لمى', skin: 0xf0cdb4, hair: 'buns', hairColor: 0x4a2d1c }), {
-    pos: seatAt(-3.5, -15.5, Math.PI / 2), yaw: Math.PI / 2, sit: true, name: 'لمى', lines: ['أحب التصميم… انظري لشكل النافورة!', 'اختاري الشكل الصحيح… في المكتبة لاحقًا!'],
-  });
-  new NPC(world, mk({ name: 'جود', skin: 0xecc7ad, hair: 'long', hairColor: 0x241510 }), {
-    pos: [5, -16], name: 'جود', path: [[5, -16], [7.2, -23.2], [14, -21.6], [8.6, -15]], speed: 1.0,
-    lines: ['هيا نشغّل الطاقة النظيفة… قريبًا في المختبر!', 'العصير الطبيعي اختيار ممتاز.'],
-  });
-  { const tx = -4.8, tz = -26.4, a = 0.6, cx = tx + Math.cos(a) * 0.95, cz = tz + Math.sin(a) * 0.95, yaw = Math.atan2(tx - cx, tz - cz);
-    new NPC(world, mk({ name: 'سارة', skin: 0xfbe3d3, hair: 'parted', hairColor: 0x2b1b12 }), {
-      pos: seatAt(cx, cz, yaw), yaw, sit: true, name: 'سارة', lines: ['هل تستطيعين تحريك الروبوت؟ سنجرب في الورشة لاحقًا!', 'الطابور سريع اليوم!'],
-    }); }
   new NPC(world, createRobot({ name: 'روبوت الساحة', scale: 0.36, tint: 0xe9ecff }), {
     pos: [-4.6, -5], name: 'روبوت الساحة', path: [[-4.6, -5], [-4.6, -21.5]], speed: 0.8, pause: 2.5,
     lines: ['أحافظ على نظافة الساحة!', 'استمتعي بيومكِ!'],
   });
+  new NPC(world, createRobot({ name: 'روبوت صغير', scale: 0.2, tint: 0xd9f3ff }), {
+    pos: [13.5, 1.0], name: 'روبوت صغير', path: [[13.5, 1.0], [13.5, -1.0], [11.8, -1.0], [11.8, 1.0]], speed: 0.45, pause: 1.2,
+    lines: ['بيب بوب! أنتظر أوامر البرمجة.'],
+  });
+
+  // ===== فريق رزان =====
+  world.cast.noura = new NPC(world, mk({ name: 'نورة', labelSub: 'منظمة الفريق', skin: 0xf3d6c0, hair: 'buns', hairColor: 0x1c120d }), {
+    pos: [5.6, 14.0], yaw: -2.6, name: 'نورة', lines: ['أنا نورة، أنظّم مهام الفريق.', 'كل طالبة في غرفتها… مرّي عليهن!', 'المقصف في الساحة، أمام باب الممر.'],
+  });
+  world.cast.lin = new NPC(world, mk({ name: 'لين', labelSub: 'مهتمة بالتقنية', skin: 0xf6dccb, hair: 'parted', hairColor: 0x2b1b12 }), {
+    pos: [-7.4, 6.4], yaw: face(-7.4, 6.4, -3.5, 8.2), name: 'لين', lines: ['أنا لين، أحب التقنية!', 'السبورة الذكية تحتاج إصلاحًا… قريبًا نصلحها معًا.'],
+  });
+  world.cast.jood = new NPC(world, mk({ name: 'جود', labelSub: 'تحب العلوم', skin: 0xecc7ad, hair: 'long', hairColor: 0x241510 }), {
+    pos: [6.6, 8.5], yaw: face(6.6, 8.5, 2.6, 8.2), name: 'جود', lines: ['أنا جود، أحب التجارب العلمية!', 'هذا مفاعل الطاقة النظيفة… ينتظر من يشغّله.'],
+  });
+  world.cast.sara = new NPC(world, mk({ name: 'سارة', labelSub: 'الروبوتات والبرمجة', skin: 0xfbe3d3, hair: 'buns', hairColor: 0x3a2418 }), {
+    pos: [7.2, 2.6], yaw: face(7.2, 2.6, 2.6, 3.0), name: 'سارة', lines: ['أنا سارة، أبرمج الروبوتات.', 'منطقة الاختبار جاهزة… قريبًا نحرّك الروبوت معًا.'],
+  });
+  world.cast.lama = new NPC(world, mk({ name: 'لمى', labelSub: 'التصميم والابتكار', skin: 0xf0cdb4, hair: 'long', hairColor: 0x4a2d1c }), {
+    pos: [-7.8, 3.0], yaw: face(-7.8, 3.0, -2.6, 3.0), name: 'لمى', lines: ['أنا لمى، أحب التصميم والابتكار.', 'نواة الذكاء الاصطناعي تحتاج لغزًا بصريًا لتضيء.'],
+  });
+  world.cast.dana = new NPC(world, mk({ name: 'دانة', labelSub: 'محبة للاستكشاف', skin: 0xffe6d6, hair: 'parted', hairColor: 0x3a2618 }), {
+    pos: [4.9, -9.6], yaw: -1.9, name: 'دانة', lines: ['تعالي نستكشف الساحة!', 'المقصف أمامكِ مباشرة، جرّبي الساندويتش!', 'النافورة أجمل مكان وقت الاستراحة.'],
+  });
+
+  // ===== المعلمة أفراح: تتنقل بين المختبر والممر والفصل =====
+  world.cast.teacher = new NPC(world, createHuman({ name: 'المعلمة أفراح', labelSub: 'معلمة الفيزياء', skin: 0xf6dccb, hair: 'hijab', hijabColor: 0x4a5a8a,
+    dress: 0x2c3354, shirt: 0xf4f6fb, accent: 0x7fd8ff, coat: 0xfafbff, coatBottom: 0.5, scale: 0.97, formalWalk: true, labelColor: '#bff0ff' }), {
+    pos: [5.5, 7.4], name: 'المعلمة أفراح', path: [[5.5, 7.4], [1.2, 8.2], [-1.2, 8.2], [-4.4, 7.0], [-1.2, 8.2], [1.2, 8.2]], speed: 1.0, pause: 3.5,
+    lines: ['جاهزة لتجربة فيزيائية؟', 'الطاقة لا تفنى… بل تتحول من شكل إلى آخر!', 'كلما زاد ميل السطح زاد تسارع الكرة.', 'الاحتكاك يقاوم الحركة… ولولاه ما استطعنا المشي!'],
+  });
+
+  // ===== المديرة هيفاء: تستقبل رزان في البهو ثم تعود لمكتبها =====
+  world.cast.principal = new NPC(world, createHuman({ name: 'المديرة هيفاء', labelSub: 'مديرة المدرسة', skin: 0xf3d6c0, hair: 'hijab', hijabColor: 0x1f2238,
+    dress: 0x232845, shirt: 0x2f3560, accent: 0xd8b25a, coat: 0x343b6a, coatBottom: 0.82, coatOpen: 0.26, scale: 0.97, formalWalk: true, labelColor: '#ffe3a6' }), {
+    pos: [1.8, 20.6], yaw: face(1.8, 20.6, 0, 26), name: 'المديرة هيفاء', gestures: false,
+    lines: ['أهلًا بكِ يا رزان في مدرستنا!', 'بانتظار إنجازات فريقنا!', 'أتابع تقدم الفريق… استمري يا بطلة!'],
+  });
+
+  // ===== طالبات أخريات في الساحة والمقصف والفصل =====
+  new NPC(world, mk({ name: 'طالبة', skin: 0xf6dccb, hair: 'parted', hairColor: 0x2b1b12 }), {
+    pos: seatAt(3.5, -8, -Math.PI / 2), yaw: -Math.PI / 2, sit: true, name: 'طالبة', lines: ['الجلسة هنا هادئة وجميلة.'],
+  });
+  new NPC(world, mk({ name: 'طالبة', skin: 0xf0cdb4, hair: 'buns', hairColor: 0x4a2d1c }), {
+    pos: seatAt(-3.5, -15.5, Math.PI / 2), yaw: Math.PI / 2, sit: true, name: 'طالبة', lines: ['انظري لشكل النافورة!'],
+  });
+  new NPC(world, mk({ name: 'طالبة', skin: 0xecc7ad, hair: 'long', hairColor: 0x241510 }), {
+    pos: [5, -16], name: 'طالبة', path: [[5, -16], [7.2, -23.2], [14, -21.6], [8.6, -15]], speed: 1.0, lines: ['العصير الطبيعي اختيار ممتاز.'],
+  });
+  { const tx = -4.8, tz = -26.4, a = 0.6, cx = tx + Math.cos(a) * 0.95, cz = tz + Math.sin(a) * 0.95, yaw = Math.atan2(tx - cx, tz - cz);
+    new NPC(world, mk({ name: 'طالبة', skin: 0xfbe3d3, hair: 'parted', hairColor: 0x2b1b12 }), {
+      pos: seatAt(cx, cz, yaw), yaw, sit: true, name: 'طالبة', lines: ['الطابور سريع اليوم!'],
+    }); }
+  for (const [i, hair, skin] of [[1, 'long', 0xf3d6c0], [5, 'buns', 0xf0cdb4]]) {
+    const [x, z] = world.rooms.classSeats[i];
+    new NPC(world, mk({ name: 'طالبة', skin, hair, hairColor: 0x2a1a12 }), { pos: seatAt(x, z, Math.PI), yaw: Math.PI, sit: true, name: 'طالبة', lines: ['الحصة القادمة فيزياء!'] });
+  }
+
   seller = new NPC(world, createHuman({ name: 'موظفة المقصف', skin: 0xf2d2bc, hair: 'hijab', hijabColor: 0x3a3456, dress: 0x2f3a4a, shirt: 0xf3f3f3, accent: 0xffb347, apron: 0xf7f7f7, scale: 0.95 }), {
     pos: [world.canteen.sellerPos.x, world.canteen.sellerPos.z], yaw: 0, name: 'موظفة المقصف', gestures: false, interactRadius: 0,
     lines: ['أهلًا وسهلًا! ماذا تختارين اليوم؟'],
   });
+
+  // المديرة: إن سبق الترحيب فهي في مكتبها
+  if (progress.s.greeted) sendPrincipalToOffice();
 
   // منارة الهدف (عمود ضوء + حلقة)
   beacon = new THREE.Group();
@@ -202,7 +247,7 @@ function bindUi() {
   $('btnSet').onclick = () => { markQuality(); hud.openPanel('setPanel'); };
   $('btnSnd').onclick = () => { progress.set('muted', !progress.s.muted); sfx.setMuted(progress.s.muted); hud.updateSound(); };
   $('musicBtn').onclick = () => { progress.set('music', !progress.s.music); sfx.toggleMusic(progress.s.music); hud.updateSound(); };
-  $('resetBtn').onclick = () => { progress.reset(); hud.stats(); hud.closePanels(); hud.toast('بداية جديدة', ''); if (heldFood) { heldFood.removeFromParent(); heldFood = null; } };
+  $('resetBtn').onclick = () => { progress.reset(); principalState = 'lobby'; { const pr = world.cast.principal; pr.opts.sit = false; pr.ch.sit(false); pr.root.position.set(1.8, 0, 20.6); } hud.stats(); hud.closePanels(); hud.toast('بداية جديدة', ''); if (heldFood) { heldFood.removeFromParent(); heldFood = null; } };
   document.querySelectorAll('#qualSeg button').forEach(b => b.onclick = () => { progress.set('quality', b.dataset.q); location.reload(); });
   addEventListener('resize', onResize);
 }
@@ -255,6 +300,27 @@ function interact() {
   } else line = n.talk();
   sfx.click();
   hud.dialog(n.name, line);
+}
+
+// ---------------- المديرة هيفاء: ترحيب ثم المكتب ----------------
+let principalState = 'lobby';
+function sendPrincipalToOffice() {
+  const pr = world.cast.principal, c = world.rooms.principalSpot;
+  const [x, z] = [c.x - 0.3, c.z];                      // كرسي المكتب (الحوض فوق المقعد)
+  pr.root.position.set(x, world.L2, z); pr.yaw = -Math.PI / 2; pr.root.rotation.y = pr.yaw;
+  pr.opts.sit = true; pr.ch.sit(true); pr.path = null; principalState = 'office';
+}
+function updatePrincipal() {
+  const pr = world.cast.principal; if (!pr || principalState === 'office') return;
+  const d = pr.position.distanceTo(player.position);
+  if (principalState === 'lobby' && !progress.s.greeted && d < 6.5) {
+    principalState = 'greeted'; progress.set('greeted', true);
+    pr.ch.gesture('talk', 3);
+    hud.dialog('المديرة هيفاء', 'أهلًا بكِ يا رزان في مدرستنا! بانتظار إنجازات فريقنا!');
+    sfx.objective();
+  }
+  // بعد أن تبتعد رزان عن البهو تعود المديرة إلى مكتبها في الطابق الثاني
+  if (principalState === 'greeted' && (d > 16 || player.position.y > 2)) sendPrincipalToOffice();
 }
 
 // ---------------- المقصف: اختيار الوجبة ----------------
@@ -310,7 +376,7 @@ function finishMeal(item) {
   sfx.success();
   burst(player.position.clone().add(new THREE.Vector3(0, 1.6, 0)), 0x8be6ff, 70);
   hud.toast('تم الإنجاز!', first ? `${item.name} • +50 XP • نقطة إنجاز` : `${item.name} • +5 XP`);
-  setTimeout(() => razan.gesture('dance'), 700);
+  setTimeout(() => razan.gesture('cheer'), 700);
   setTimeout(() => { hud.dialog('موظفة المقصف', 'بالعافية يا رزان!'); buying = false; input.enabled = true; }, 900);
 }
 
@@ -360,7 +426,7 @@ function endCine() {
   $('skipBtn').hidden = true;
   gsap.to('#cineTitle', { opacity: 0, duration: 0.6, onComplete: () => $('cineTitle').hidden = true });
   $('hud').hidden = false;
-  gsap.from('#hud > *', { opacity: 0, y: -8, duration: 0.6, stagger: 0.05 });
+  gsap.from('.hud-player, .hud-map, .hud-btns, #touch', { opacity: 0, y: -8, duration: 0.6, stagger: 0.05, clearProps: 'opacity,transform' });
   hud.objective(progress.objective);
   // إن كانت قد اختارت وجبة سابقًا تبدأ وهي تحملها؟ لا — نكتفي بحفظ النقاط
   canvas.focus();
@@ -400,6 +466,7 @@ function loop() {
       beacon.visible = d > 1.6;
       beacon.position.set(o.target[0], 0, o.target[1]);
     } else { beacon.visible = false; hud.distance(null); }
+    updatePrincipal();
     // التفاعل
     focus = findFocus();
     hud.prompt(focus?.text);

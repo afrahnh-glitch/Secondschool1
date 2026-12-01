@@ -61,3 +61,24 @@ export function shoe(side, mat) {
   sole.scale.set(0.053, 0.014, 0.135); sole.position.set(side * 0.111, 0.007, 0.03);
   const grp = new THREE.Group(); grp.add(m, sole); return grp;
 }
+
+// معطف/جاكيت مفتوح من الأمام (معطف المختبر للمعلمة، وجاكيت رسمي للمديرة)
+export function coatGeo(bottom = 0.55, open = 0.32, flare = 0.06) {
+  const rows = [[1.47, 0.13, 0.085, 0.125], [1.43, 0.215, 0.105, 0.145], [1.38, 0.222, 0.128, 0.15], [1.30, 0.188, 0.15, 0.13],
+    [1.20, 0.178, 0.14, 0.118], [1.10, 0.182, 0.128, 0.128], [1.0, 0.215, 0.13, 0.165]];
+  for (let y = 0.9; y >= bottom - 1e-6; y -= 0.1) { const t = (1.0 - y) / 0.5; rows.push([y, 0.225 + flare * t, 0.14 + flare * t, 0.17 + flare * t]); }
+  const seg = 34, pos = [], idx = [];
+  for (let i = 0; i < rows.length; i++) {
+    const [y, ru, rv, rvb] = rows[i];
+    for (let j = 0; j <= seg; j++) {
+      // الزاوية من بعد فتحة الأمام حتى الجهة الأخرى
+      const a = Math.PI / 2 + open + (j / seg) * (Math.PI * 2 - 2 * open);
+      const sa = Math.sin(a), rr = sa >= 0 ? rv : rvb;
+      pos.push(Math.cos(a) * ru, y, -0.012 + sa * rr);
+    }
+  }
+  const row = seg + 1;
+  for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < seg; j++) { const a = i * row + j, b = a + 1, c = a + row, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
